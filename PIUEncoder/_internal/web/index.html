@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIUEncoder</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header>
+<h1>PIUEncoder</h1>
+<nav class="maintabs">
+<button class="mtab" data-step="1">＋ 새 작업</button>
+<button class="mtab" data-step="2" id="curTab" disabled>현재 작업</button>
+<button class="mtab" data-step="4">⚙ 기본설정</button>
+</nav>
+<nav class="stepper" id="stepper">
+<button class="stepbtn" data-step="2" disabled><span class="num">1</span>곡 구간 감지</button>
+<i class="stepline"></i>
+<button class="stepbtn" data-step="3" disabled><span class="num">2</span>자를 곡 선택 · 내보내기</button>
+</nav>
+<span id="status"></span>
+<span id="devBadge" class="badge"></span>
+</header>
+<div id="toast" class="toast hidden"></div>
+<div id="dlAsk" class="modal hidden">
+<div class="modal-box">
+<h3>언제 분석할까요?</h3>
+<p><b>받으면서 분석</b>: 영상이 들어오는 대로 게임 화면 영역과 곡 구간을 찾습니다. 다운로드가 끝날 때쯤 목록이 거의 완성됩니다.<br>
+<b>다운로드 후 분석</b>: 다 받은 뒤에 자동으로 분석을 시작합니다.<br>
+어느 쪽이든 자르기(내보내기)는 오디오까지 다 받은 뒤에 열립니다.</p>
+<label class="chk"><input type="checkbox" id="dlAskRemember"> 다음부터 묻지 않고 이 선택 사용</label>
+<div class="row modal-btns">
+<button id="dlAskLive" class="primary">받으면서 분석</button>
+<button id="dlAskOnly">다운로드 후 분석</button>
+<button id="dlAskCancel">취소</button>
+</div>
+</div>
+</div>
+<main class="stage">
+<section class="screen" id="step1">
+<div class="center scroll">
+<div class="card wide">
+<h2>새 작업</h2>
+<div id="prevJob" class="prevjob hidden">
+<div>이전 작업: <b id="prevName"></b></div>
+<label class="chk"><input type="checkbox" id="prevDelLq" checked> 새 작업을 시작하면 이전 작업의 분석용 360p 영상 지우기</label>
+<label class="chk" id="prevDelHqLbl"><input type="checkbox" id="prevDelHq"> 받아 둔 원본 화질 영상 파일도 지우기</label>
+</div>
+<div class="tabs">
+<button class="tab active" data-tab="yt">유튜브 링크</button>
+<button class="tab" data-tab="local">PC 파일</button>
+</div>
+<div class="tabpane" id="tab-yt">
+<div class="row">
+<input id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." >
+<button id="ytInfoBtn">정보 가져오기</button>
+</div>
+<div id="ytInfo" class="hidden">
+<div class="ytmeta"><img id="ytThumb" alt=""><div><b id="ytTitle"></b><div id="ytSub" class="muted"></div></div></div>
+<div class="row">
+<label>내보낼 화질 <select id="ytQuality"></select></label>
+<label class="chk"><input type="checkbox" id="ytAvc" checked> 미리보기 호환(H.264) 우선</label>
+<button id="ytDlBtn" class="primary">다운로드</button>
+</div>
+<p class="hint">고른 화질은 <b>내보낼 영상의 화질</b>입니다. 분석은 빠르게 360p로 받아서 하고, 곡 제목 화면과 내보낼 곡 구간만 고른 화질로 받습니다.
+다운로드를 누르면 언제 분석할지 먼저 묻습니다. <a href="#" id="askReset" class="hidden"></a></p>
+</div>
+</div>
+<div class="tabpane hidden" id="tab-local">
+<div class="row">
+<button id="pickBtn" class="primary">파일 선택…</button>
+<input id="localPath" placeholder="또는 경로 붙여넣기  예) D:\Videos\pump_live.mp4">
+<button id="openPathBtn">열기</button>
+</div>
+<div id="recent" class="muted"></div>
+</div>
+<div class="progline">
+<div class="progress hidden" id="dlProg"><div class="bar"></div><span></span></div>
+<button id="dlStop" class="stop hidden">■ 중지</button>
+</div>
+<div id="loaded" class="loaded hidden"></div>
+<div class="row end"><button id="go2" class="primary hidden">곡 구간 감지로 →</button></div>
+</div>
+</div>
+</section>
+<section class="screen" id="step2">
+<div class="split">
+<div class="left" id="slot2">
+<div id="roiBox" class="roi-box hidden">
+<div class="roi-head"><b>게임 화면 영역</b> <span id="roiMsg" class="muted"></span></div>
+<div class="roi-stage" id="roiStage">
+<img id="roiImg" alt="" draggable="false">
+<div id="roiRect"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
+</div>
+<div class="row">
+<button id="roiPrev">◀ 30초 전 화면</button><button id="roiNext">30초 뒤 화면 ▶</button>
+<span class="muted" id="roiT"></span>
+<span class="sep"></span>
+<button id="roiFull">전체 화면으로</button>
+<button id="roiOk" class="primary">이 영역으로 분석</button>
+<button id="roiClose">닫기</button>
+</div>
+<p class="hint">사각형을 끌어서 옮기고, 모서리를 끌어서 크기를 맞추세요. 빈 곳을 끌면 새로 그립니다.
+라이프바(맨 위)부터 화면 아래 끝까지 게임 화면만 들어가게 맞추면 됩니다. 확정한 영역은 기억해 두었다가 같은 방송 레이아웃이면 미리 맞춰서 보여 줍니다.</p>
+</div>
+<div id="playerBox">
+<video id="player" controls preload="metadata"></video>
+<div id="lqNote" class="lq-note hidden"></div>
+<canvas id="timeline" height="46"></canvas>
+<div class="legend muted"><span>곡마다 색이 다릅니다</span><i class="lg res"></i>리절트 <i class="lg off"></i>체크 해제 <span id="previewInfo" class="preview-info"></span></div>
+</div>
+</div>
+<aside class="right">
+<div class="scroll pad">
+<div class="row">
+<button id="analyzeBtn" class="primary">자동 분석</button>
+<label class="chk"><input type="checkbox" id="forceChk"> 다시 분석</label>
+</div>
+<p class="hint">분석은 먼저 게임 화면 영역을 5초 안에 찾아 보여 줍니다. 확인하거나 고쳐서 확정하면 그 영역만 분석합니다.</p>
+<div class="progline">
+<div class="progress hidden" id="anProg"><div class="bar"></div><span></span></div>
+<button id="anStop" class="stop hidden">■ 중지</button>
+</div>
+<div id="roiLine" class="roi-line hidden"><span id="roiTxt"></span> <button id="roiEditBtn">영역 확인/수정</button></div>
+<div id="audioLine" class="roi-line hidden"></div>
+<h3 class="sub">찾은 곡 <span id="miniCount" class="muted"></span></h3>
+<ol id="miniList" class="mini"></ol>
+<div class="jobfiles">
+<h3 class="sub">작업 파일 정리</h3>
+<div id="jobFilesInfo" class="hint"></div>
+<div class="row">
+<button id="delLqBtn">분석용 360p 지우기</button>
+<button id="delHqBtn">원본 화질 파일 지우기</button>
+</div>
+</div>
+</div>
+<div class="foot"><button id="go3" class="primary" disabled>자를 곡 선택 →</button></div>
+</aside>
+</div>
+</section>
+<section class="screen" id="step3">
+<div class="split">
+<div class="left" id="slot3"></div>
+<aside class="right">
+<div class="ptabs">
+<button class="ptab active" data-p="list">곡 목록 <span id="segCount" class="muted"></span></button>
+<button class="ptab" data-p="chap">타임라인 텍스트</button>
+<button class="ptab" data-p="exp">내보내기</button>
+</div>
+<div class="ppane" id="p-list">
+<div class="toolbar">
+<label class="chk"><input type="checkbox" id="checkAll" checked> 전체</label>
+<span class="sep"></span>
+앞 <input type="number" id="allPre" step="0.5" value="2">
+뒤 <input type="number" id="allPost" step="0.5" value="1"> 초
+<button id="applyPadBtn">모두 적용</button>
+<span class="sep"></span>
+<button id="addSegBtn" title="플레이어의 현재 위치에서 곡 구간을 직접 추가">+ 곡 추가</button>
+</div>
+<div id="segList" class="seglist scroll"></div>
+</div>
+<div class="ppane hidden" id="p-chap">
+<div class="scroll pad">
+<div class="row">
+<label>시각 기준 <select id="tlBasis"><option value="start">곡 시작</option><option value="pad">앞 여유 포함</option></select></label>
+<label class="chk"><input type="checkbox" id="tlLevel" checked> 레벨</label>
+<label class="chk"><input type="checkbox" id="tlIntro" checked> 첫 줄 00:00</label>
+<input id="tlIntroText" value="시작" style="width:90px" title="첫 곡 앞에 넣을 00:00 줄 이름">
+<button id="tlRegen" title="곡 목록 기준으로 다시 만들기 (직접 고친 내용은 사라짐)">↻ 다시 만들기</button>
+</div>
+<textarea id="tlText" rows="16" spellcheck="false"></textarea>
+<div class="row">
+<button id="tlCopy" class="primary">복사</button>
+<button id="tlSave">파일로 저장</button>
+<span id="tlMsg" class="muted"></span>
+</div>
+<p class="hint">체크한 곡만 들어갑니다. 유튜브는 첫 챕터가 00:00이고, 챕터가 3개 이상, 각 10초 이상이어야 챕터로 인식합니다.</p>
+</div>
+</div>
+<div class="ppane hidden" id="p-exp">
+<div class="scroll pad">
+<div class="row">
+<label>방식
+<select id="expMode">
+<option value="accurate">정확하게 (재인코딩)</option>
+<option value="copy">빠르게 (무손실 복사, 키프레임 단위)</option>
+</select>
+</label>
+</div>
+<div class="row">
+<label>인코더 <select id="expEnc"></select></label>
+<label>화질(CRF) <input type="number" id="expCrf" value="18" min="10" max="35"></label>
+</div>
+<div class="row"><label class="grow">저장 폴더 <input id="expDir" placeholder="기본설정의 저장 폴더"></label><button id="expDirChoose">폴더 선택…</button></div>
+<div class="row"><label class="grow">파일명 앞글자 <input id="expPrefix" placeholder="예) 2026-11-30"></label></div>
+<div id="expRemote" class="hint hidden"></div>
+<div class="row">
+<button id="exportBtn" class="primary big">체크한 곡 내보내기</button>
+<button id="openDirBtn">폴더 열기</button>
+</div>
+<div id="exLock" class="warn hidden">다운로드(오디오 포함)가 끝나면 내보낼 수 있어요</div>
+<div class="progline">
+<div class="progress hidden" id="exProg"><div class="bar"></div><span></span></div>
+<button id="exStop" class="stop hidden">■ 중지</button>
+</div>
+<ul id="exList" class="muted"></ul>
+</div>
+</div>
+</aside>
+</div>
+</section>
+<section class="screen" id="step4">
+<div class="center scroll">
+<div class="card wide settings">
+<h2>기본설정</h2>
+<h3 class="sub">저장</h3>
+<div class="row"><label class="grow">저장 폴더 <input id="setExportDir"></label><button id="setExportChoose">폴더 선택…</button><button id="setExportPick">폴더 열기</button></div>
+<p class="hint">비워 두면 Windows 동영상 폴더 아래 PIUEncoder 폴더에 저장합니다.</p>
+<div class="row"><label>기본 작업 화질 (유튜브 내보내기)
+<select id="setHeight"><option>2160</option><option>1440</option><option selected>1080</option><option>720</option><option>480</option><option>360</option></select></label></div>
+<p class="hint">분석은 항상 360p로 빠르게 하고, 곡 제목 화면과 내보낼 곡 구간만 이 화질로 받습니다.</p>
+<h3 class="sub">분석 장치</h3>
+<div class="row devrow">
+<label class="chk" id="devGpuLbl"><input type="radio" name="dev" value="gpu"> GPU</label>
+<label class="chk"><input type="radio" name="dev" value="cpu"> CPU</label>
+</div>
+<div id="devInfo" class="hint"></div>
+<h3 class="sub">감지</h3>
+<div id="cfgForm" class="cfg"></div>
+<p class="hint">곡 길이(30초~6분 50초)와 그 밖의 값은 실제 영상 분석 결과로 맞춰 업데이트로 배포합니다.</p>
+<h3 class="sub">작업 정리</h3>
+<label class="chk"><input type="checkbox" id="setDelLq"> 새 작업을 시작하면 이전 작업의 분석용 360p 영상 지우기 (기본)</label><br>
+<label class="chk"><input type="checkbox" id="setDelHq"> 새 작업을 시작하면 이전 작업의 원본 화질 영상 파일도 지우기 (기본)</label>
+<p class="hint">PC에서 직접 연 영상 파일은 어떤 경우에도 지우지 않습니다.</p>
+<div class="row end"><button id="saveCfgBtn" class="primary">설정 저장</button></div>
+</div>
+</div>
+</section>
+</main>
+<script src="/web/app.js"></script>
+</body>
+</html>
