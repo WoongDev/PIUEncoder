@@ -64,8 +64,22 @@ const k = +b.dataset.step; b.classList.toggle("active", k === n); b.classList.to
 });
 const slot = n === 3 ? $("#slot3") : $("#slot2");
 if ($("#playerBox").parentElement !== slot) slot.appendChild($("#playerBox"));
+applyPreview();
 setTimeout(drawTimeline, 50);
 }
+var PV = { 2: localStorage.getItem("piu_pv2") !== "0", 3: localStorage.getItem("piu_pv3") !== "0" };
+function applyPreview() {
+if (!PV) return;
+for (const k of [2, 3]) {
+$("#pv" + k).checked = PV[k];
+const roiOpen = k === 2 && !$("#roiBox").classList.contains("hidden");
+document.querySelector(`#step${k} .split`).classList.toggle("nopv", !PV[k] && !roiOpen);
+}
+if ((state.step === 2 || state.step === 3) && !PV[state.step]) $("#player").pause();
+}
+for (const k of [2, 3]) $("#pv" + k).onchange = (e) => {
+PV[k] = e.target.checked; localStorage.setItem("piu_pv" + k, PV[k] ? "1" : "0"); applyPreview(); setTimeout(drawTimeline, 50);
+};
 function updateStepper() {
 $("#curTab").disabled = !state.vid;
 document.querySelector('.stepbtn[data-step="2"]').disabled = !state.vid;
@@ -276,13 +290,12 @@ $("#analyzeBtn").disabled = state.analyzing || !state.ready;
 $("#addSegBtn").disabled = !state.ready;
 }
 function applyResult(res, partial) {
-const pre = state.cfg.default_pre_pad ?? 2, post = state.cfg.default_post_pad ?? 1;
 const old = Object.fromEntries(state.segments.map((s) => [s.id, s]));
 const manual = state.segments.filter((s) => s.manual);
 state.segments = res.segments.map((s) => {
 const o = old[s.id];
 if (o && o.edited && o.thumb === s.thumb) return o;
-return { pre_pad: o ? o.pre_pad : pre, post_pad: o ? o.post_pad : post, ...s, checked: o ? o.checked : s.checked !== false,
+return { ...s, pre_pad: 0, post_pad: 0, checked: o ? o.checked : s.checked !== false,
 orig_start: s.song_start, orig_end: s.result_end };
 }).concat(manual).sort((a, b) => a.song_start - b.song_start);
 state.roi = res.roi; state.roiMethod = res.roi_method;
@@ -340,17 +353,69 @@ $("#addSegBtn").onclick = () => {
 const t = $("#player").currentTime || 0;
 const id = "m" + Date.now().toString(36);
 state.segments.push({ id, song_start: t, result_start: t + 120, result_end: t + 130, title: "", level: "",
-title_conf: 0, checked: true, pre_pad: +$("#allPre").value, post_pad: +$("#allPost").value, manual: true, edited: true, ocr_candidates: [],
+title_conf: 0, checked: true, pre_pad: 0, post_pad: 0, manual: true, edited: true, ocr_candidates: [],
 orig_start: t, orig_end: t + 130 });
 state.segments.sort((a, b) => a.song_start - b.song_start);
 renderSegments();
 };
-const roiEd = { roi: [0, 0, 1, 1], t: 0, jid: null, drag: null };
-function openRoiEditor({ roi, t, reason, jid, confident }) {
-roiEd.roi = (roi || [0, 0, 1, 1]).slice(); roiEd.t = Math.max(0, t || 0); roiEd.jid = jid || null;
-const box = $("#roiBox"); box.classList.remove("hidden"); $("#playerBox").classList.add("hidden");
+const roiEd = { roi: [0, 0, 1, 1], t: 0, jid: null, drag: null, preset: null };
+let presets = { presets: [], last: null, max: 10 };
+const sameRoi = (a, b) => a && b && a.every((v, i) => Math.abs(v - b[i]) < 0.004);
+function renderPresets() {
+const box = $("#roiPresets"); box.innerHTML = "";
+presets.presets.forEach((p) => {
+const b = document.createElement("span");
+b.className = "pset" + (sameRoi(roiEd.roi, p.roi) ? " on" : "");
+b.innerHTML = `${esc(p.name)} <span class="x" title="프리셋 지우기">✕</span>`;
+b.onclick = (e) => {
+if (e.target.classList.contains("x")) {
+if (!confirm(`'${p.name}' 프리셋을 지울까요?`)) return;
+api("/api/roi/presets/delete", { name: p.name }).then((d) => { presets = d; renderPresets(); });
+return;
+}
+roiEd.roi = p.roi.slice(); roiEd.preset = p.name; drawRoiRect(); renderPresets();
+};
+box.appendChild(b);
+});
+}
+async function loadPresets() { try { presets = await api("/api/roi/presets"); } catch (e) { /* 없으면 빈 목록 */ } }
+function askPresetName(first) {
+return new Promise((resolve) => {
+const m = $("#presetModal");
+$("#presetTitle").textContent = first ? "이 영역을 프리셋으로 저장할까요?" : "다른 영역으로 바꾸셨어요. 새 프리셋으로 저장할까요?";
+$("#presetDesc").textContent = first ? "방송 화면 구성은 보통 같아서, 다음부터는 이 영역이 먼저 적용됩니다. 이름을 지어 주세요."
+: `저장하면 미리보기 위 프리셋 버튼에 하나 더 생깁니다 (최대 ${presets.max}개).`;
+$("#presetName").value = ""; m.classList.remove("hidden"); setTimeout(() => $("#presetName").focus(), 50);
+const done = (v) => { m.classList.add("hidden"); resolve(v); };
+$("#presetSkip").onclick = () => done(null);
+$("#presetSave").onclick = () => { const n = $("#presetName").value.trim(); if (!n) return toast("이름을 넣어 주세요"); done(n); };
+$("#presetName").onkeydown = (e) => { if (e.key === "Enter") $("#presetSave").click(); if (e.key === "Escape") done(null); };
+});
+}
+async function rememberRoi(roi) {
+const hit = presets.presets.find((p) => sameRoi(roi, p.roi));
+if (hit) { presets = await api("/api/roi/presets/use", { name: hit.name }).catch(() => presets); return; }
+const first = presets.presets.length === 0;
+if (!first && presets.presets.length >= presets.max) {
+toast(`프리셋은 ${presets.max}개까지예요. 새로 저장하려면 하나를 지워 주세요`); return;
+}
+const name = await askPresetName(first);
+if (!name) return;
+try { presets = await api("/api/roi/presets/save", { name, roi }); toast(`'${name}' 프리셋을 저장했어요`, true); }
+catch (e) { toast(e.message); }
+}
+async function openRoiEditor({ roi, t, reason, jid, confident }) {
+roiEd.roi = (roi || [0, 0, 1, 1]).slice(); roiEd.t = Math.max(0, t || 0); roiEd.jid = jid || null; roiEd.preset = null;
+await loadPresets();
+if (jid && presets.presets.length) {
+const p = presets.presets.find((x) => x.name === presets.last) || presets.presets[0];
+roiEd.roi = p.roi.slice(); roiEd.preset = p.name; confident = true;
+}
+renderPresets();
+const box = $("#roiBox"); box.classList.remove("hidden"); $("#playerBox").classList.add("hidden"); applyPreview();
 box.classList.toggle("ok", !jid);
-$("#roiMsg").textContent = !jid ? "영역을 고친 뒤 '이 영역으로 다시 분석'을 누르면 이 영역으로 다시 분석합니다."
+$("#roiMsg").textContent = roiEd.preset && jid ? `프리셋 '${roiEd.preset}' 영역을 먼저 적용했어요. 맞으면 '이 영역으로 분석 시작', 다르면 다른 프리셋을 고르거나 사각형을 맞춰 주세요.`
+: !jid ? "영역을 고친 뒤 '이 영역으로 다시 분석'을 누르면 이 영역으로 다시 분석합니다."
 : confident ? "자동으로 찾은 게임 화면 영역입니다. 맞으면 '이 영역으로 분석 시작', 다르면 사각형을 맞춘 뒤 누르세요. 확정한 영역만 분석합니다."
 : `5초 안에 경계를 찾지 못했어요 (${reason || ""}). 게임 화면에 맞게 사각형을 맞춘 뒤 '이 영역으로 분석 시작'을 누르세요.`;
 box.classList.toggle("ok", !jid || !!confident);
@@ -358,7 +423,7 @@ $("#roiOk").textContent = jid ? "이 영역으로 분석 시작" : "이 영역�
 loadRoiFrame();
 if (jid) toast(confident ? "게임 화면 영역을 확인해 주세요" : "게임 화면 영역을 지정해 주세요");
 }
-function closeRoi() { $("#roiBox").classList.add("hidden"); $("#playerBox").classList.remove("hidden"); setTimeout(drawTimeline, 30); }
+function closeRoi() { $("#roiBox").classList.add("hidden"); $("#playerBox").classList.remove("hidden"); applyPreview(); setTimeout(drawTimeline, 30); }
 function loadRoiFrame() {
 $("#roiImg").src = `/api/frame/${state.vid}?t=${roiEd.t.toFixed(2)}&w=960&_=${Date.now()}`;
 $("#roiT").textContent = fmt(roiEd.t);
@@ -400,13 +465,14 @@ w = x2 - x; h = y2 - y;
 }
 roiEd.roi = [x, y, w, h]; drawRoiRect();
 });
+$("#roiStage").addEventListener("pointerup", () => renderPresets());
 $("#roiStage").addEventListener("pointerup", () => {
 if (roiEd.drag && roiEd.drag.mode === "new" && (roiEd.roi[2] < 0.03 || roiEd.roi[3] < 0.03)) roiEd.roi = [0, 0, 1, 1];
 roiEd.drag = null; drawRoiRect();
 });
 $("#roiPrev").onclick = () => { roiEd.t = Math.max(0, roiEd.t - 30); loadRoiFrame(); };
 $("#roiNext").onclick = () => { roiEd.t += 30; loadRoiFrame(); };
-$("#roiFull").onclick = () => { roiEd.roi = [0, 0, 1, 1]; drawRoiRect(); };
+$("#roiFull").onclick = () => { roiEd.roi = [0, 0, 1, 1]; drawRoiRect(); renderPresets(); };
 $("#roiClose").onclick = () => {
 if (roiEd.jid) { if (!confirm("확정하지 않고 닫으면 자동으로 찾은 영역 그대로 분석합니다. 닫을까요?")) return;
 api(`/api/jobs/${roiEd.jid}/roi`, { roi: null }); roiEd.jid = null; }
@@ -415,6 +481,7 @@ closeRoi();
 $("#roiOk").onclick = async () => {
 const roi = roiEd.roi.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000);
 if (roi[2] < 0.05 || roi[3] < 0.05) return toast("영역이 너무 작아요");
+await rememberRoi(roi);
 closeRoi();
 if (roiEd.jid) { await api(`/api/jobs/${roiEd.jid}/roi`, { roi }); roiEd.jid = null; status("지정한 영역으로 분석을 계속합니다"); }
 else startAnalysis(roi);
@@ -461,7 +528,6 @@ for (const [k, label] of Object.entries(CFG_LABELS)) {
 f.insertAdjacentHTML("beforeend", `<label for="cfg_${k}">${label}</label><input id="cfg_${k}" type="number" step="any" value="${c.config[k]}">`);
 }
 f.insertAdjacentHTML("beforeend", `<label for="cfg_korean_ocr">한글 제목 인식</label><input id="cfg_korean_ocr" type="checkbox" ${c.config.korean_ocr ? "checked" : ""}>`);
-$("#allPre").value = c.config.default_pre_pad; $("#allPost").value = c.config.default_post_pad;
 $("#setExportDir").value = c.config.export_dir || ""; $("#setExportDir").placeholder = c.export_dir;
 $("#setHeight").value = String(c.config.default_height || 1080);
 $("#setDelLq").checked = !!c.config.delete_prev_lq; $("#setDelHq").checked = !!c.config.delete_prev_hq;
@@ -479,7 +545,7 @@ d.export_dir = $("#setExportDir").value.trim(); d.default_height = +$("#setHeigh
 d.delete_prev_lq = $("#setDelLq").checked; d.delete_prev_hq = $("#setDelHq").checked;
 await api("/api/config", d); await loadConfig(); toast("기본설정을 저장했습니다", true);
 };
-function cutRange(s) { return [s.song_start - (+s.pre_pad || 0), s.result_end + (+s.post_pad || 0)]; }
+function cutRange(s) { return [s.song_start, s.result_end]; }
 function renderMini() {
 const ol = $("#miniList"); ol.innerHTML = "";
 $("#miniCount").textContent = state.segments.length ? `${state.segments.length}곡` + (state.analyzing ? " · 찾는 중" : "") : (state.analyzing ? "찾는 중…" : "");
@@ -496,7 +562,8 @@ function timeLine(label, cls, v, orig) {
 const moved = orig != null && Math.abs(v - orig) > 0.05 ? "moved" : "";
 return `<div class="line tline nudge-${cls}"><span class="tl">${label}</span><input class="${cls} ${moved}" value="${fmt(v)}">
 <button data-d="-1">-1</button><button data-d="-0.1">-0.1</button><button data-d="0.1">+0.1</button><button data-d="1">+1</button>
-<button class="reset" title="분석된 시각으로 되돌리기 (${fmt(orig)})">↺</button></div>`;
+<button class="reset" title="분석된 시각으로 되돌리기 (${fmt(orig)})">↺</button>
+<button class="now" title="지금 영상 재생 위치로 맞추기">⏱ 현재 위치</button></div>`;
 }
 function seekPause(t) {
 if (!state.ready) return;
@@ -528,8 +595,7 @@ ${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}
 <span class="meta">${s.manual ? "" : `신뢰도 ${s.title_conf}%${s.id_method === "jacket" ? " (곡 화면)" : ""}${s.start_method === "sound" ? " · 시작 소리 기준" : ""}`}</span></div>
 ${timeLine("시작", "ts", s.song_start, s.orig_start)}
 ${timeLine("끝", "te", s.result_end, s.orig_end)}
-<div class="line">앞 <input type="number" class="pre" step="0.5" value="${s.pre_pad}"> 뒤 <input type="number" class="post" step="0.5" value="${s.post_pad}"> 초
-· 길이 <span class="dur">${fmt(cutRange(s)[1] - cutRange(s)[0])}</span></div>
+<div class="line muted">길이 <span class="dur">${fmt(cutRange(s)[1] - cutRange(s)[0])}</span></div>
 <div class="line"><button class="pv primary" ${canPlay ? "" : "disabled title='다운로드가 끝나면 미리볼 수 있어요'"}>▶ 미리보기</button>
 <button class="pvS" title="시작 부분만 6초" ${dis}>시작</button><button class="pvE" title="끝 부분만 6초" ${dis}>끝</button>
 <button class="del" title="삭제">✕ 삭제</button></div>
@@ -554,9 +620,12 @@ const cur = () => (w === "ts" ? s.song_start : s.result_end);
 row.querySelector(`.${w}`).onchange = (e) => setTime(w, parseT(e.target.value));
 row.querySelectorAll(`.nudge-${w} [data-d]`).forEach((b) => b.onclick = () => setTime(w, cur() + +b.dataset.d));
 row.querySelector(`.nudge-${w} .reset`).onclick = () => setTime(w, w === "ts" ? s.orig_start : s.orig_end);
+row.querySelector(`.nudge-${w} .now`).onclick = () => {
+if (!state.ready) return toast("다운로드가 끝나면 쓸 수 있어요");
+if (!PV[state.step]) return toast("미리보기를 켜고 영상 위치를 맞춘 뒤 눌러 주세요");
+setTime(w, $("#player").currentTime || 0);
+};
 });
-row.querySelector(".pre").oninput = (e) => { s.pre_pad = +e.target.value; upd(); };
-row.querySelector(".post").oninput = (e) => { s.post_pad = +e.target.value; upd(); };
 row.querySelector(".pv").onclick = () => { const [a, b] = cutRange(s); preview(s, a, b); };
 row.querySelector(".pvS").onclick = () => { const [a2] = cutRange(s); preview(s, a2, a2 + 6); };
 row.querySelector(".pvE").onclick = () => { const [, b2] = cutRange(s); preview(s, b2 - 6, b2); };
@@ -570,7 +639,6 @@ drawTimeline();
 updateTimelineText();
 }
 $("#checkAll").onchange = (e) => { state.segments.forEach((s) => s.checked = e.target.checked); renderSegments(); };
-$("#applyPadBtn").onclick = () => { state.segments.forEach((s) => { s.pre_pad = +$("#allPre").value; s.post_pad = +$("#allPost").value; }); renderSegments(); };
 function chapterTime(t, long) {
 t = Math.max(0, Math.floor(t));
 const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
@@ -578,7 +646,7 @@ const p2 = (v) => String(v).padStart(2, "0");
 return long ? `${h}:${p2(m)}:${p2(s)}` : `${p2(m)}:${p2(s)}`;
 }
 function buildTimeline() {
-const segs = state.segments.filter((s) => s.checked).slice().sort((a, b) => a.song_start - b.song_start);
+const segs = state.segments.slice().sort((a, b) => a.song_start - b.song_start);
 const long = (state.info?.duration || 0) >= 3600 || segs.some((s) => s.result_end >= 3600);
 const pad = $("#tlBasis").value === "pad";
 const lines = [];
@@ -611,6 +679,9 @@ $("#tlMsg").textContent = `저장: ${r.path}`; toast("타임라인을 저장했�
 };
 function preview(s, a, b) {
 if (!state.ready) return toast("다운로드가 끝나면 미리볼 수 있어요");
+if (!PV[state.step]) {
+PV[state.step] = true; localStorage.setItem("piu_pv" + state.step, "1"); applyPreview(); setTimeout(drawTimeline, 50);
+}
 const p = $("#player");
 state.activeId = s.id; state.previewEnd = b;
 document.querySelectorAll(".seg").forEach((el) => el.classList.toggle("active", el.dataset.id === s.id));

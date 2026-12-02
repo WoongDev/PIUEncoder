@@ -1,7 +1,18 @@
 {
- "version": "1.1.1",
+ "version": "1.1.3",
  "date": "2026-12-02",
  "notes": {
+  "1.1.3": [
+   "게임 화면 영역 프리셋: 영역을 처음 확정하면 이름을 붙여 저장하고, 다음부터 그 영역이 먼저 적용돼요",
+   "저장된 프리셋과 다른 영역으로 고치면 새 프리셋으로 저장할지 물어봐요. 영역 확인 화면 위쪽 버튼으로 골라 쓰고 지울 수 있어요 (최대 10개)",
+   "트레이 아이콘이 상황별로 바뀌어요: 받는 중 ↓, 분석·자르기 중 P 둘레를 도는 고리, 끝나면 ✓, 곡을 못 찾았거나 중지·오류면 X (마우스를 올리면 진행률)"
+  ],
+  "1.1.2": [
+   "자를 곡 목록의 리절트 썸네일을 리절트 화면이 끝나기 직전 장면(점수·등급·플레이트가 모두 나온 장면)으로 찍어요",
+   "곡 구간 분석·자를 곡 선택 화면에 '미리보기' 끄기 옵션을 넣었어요. 끄면 왼쪽 영상 칸을 숨기고 오른쪽 패널을 넓게 써요 (화면마다 따로 기억)",
+   "자를 곡 시간 조절: 앞·뒤 여유(프리셋)를 없애고, 보이는 시작·끝 그대로 잘라요. 시작·끝마다 '⏱ 현재 위치' 버튼으로 지금 영상 위치에 바로 맞출 수 있어요",
+   "타임라인 텍스트는 체크와 상관없이 찾은 곡을 모두 넣어요 (체크는 내보낼 영상만 골라요)"
+  ],
   "1.1.1": [
    "GitHub에서 Download ZIP으로 받으면 프로그램 창이 뜨지 않던 문제를 고쳤어요 (Windows가 붙이는 '인터넷에서 받은 파일' 표시 때문에 화면 부품이 막혔음)"
   ],
@@ -16,8 +27,8 @@
  },
  "files": {
   "PIUEncoder.exe": {
-   "size": 11516337,
-   "sha256": "c2453321b4f07b0b5125c990dda61a5628b41b6db636c8b07ee2dc7413de6129"
+   "size": 11528720,
+   "sha256": "874e38c0535c18a4950a502db6d98f948fe533a285d2d823ff83d1c22fa9c058"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -3817,7 +3828,7 @@
   },
   "_internal/base_library.zip": {
    "size": 1333717,
-   "sha256": "9c0472e878475c857445ec5d787a41e44e354dfd135bed056307048878ca9d0e"
+   "sha256": "b207cca4de6f01b0954eff6274c5227312c2269848cf52d0f58768894a0bfc05"
   },
   "_internal/certifi/cacert.pem": {
    "size": 223646,
@@ -4176,8 +4187,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 3222528,
-   "sha256": "de6f12a2436d4572323b36d1c56583b8891051bf4b59ace30162e27f2ddd8cef"
+   "size": 3270144,
+   "sha256": "efe39304ebcab067a2345eaf908ff206ef41087ef6af2fb1dc5fa7255eb6de1f"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
@@ -4424,16 +4435,16 @@
    "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
   },
   "_internal/web/app.js": {
-   "size": 45885,
-   "sha256": "86b9eb7ecbe5822d254ed1510aa60f373b16099ac8608fe1a8aad11fc2369540"
+   "size": 49522,
+   "sha256": "cd986d479b5de6c313abd86d714410f51e47304490e90fccaeb997b523aa6d59"
   },
   "_internal/web/index.html": {
-   "size": 12702,
-   "sha256": "ceba1f86ed7a9c8016b276dbdbf044e7a08cd0cf32c09a6213c599b5ff723bac"
+   "size": 13499,
+   "sha256": "e8e1e6f6edcbda340e45908f4ddb2b3649a811000b267b2696c2e2b9459fd1d2"
   },
   "_internal/web/style.css": {
-   "size": 11539,
-   "sha256": "5ee59558e0f9fafb0be64a758982b43b95ed95e182276d98cf4555390dea5cb5"
+   "size": 12278,
+   "sha256": "c95713cc9c506d6eff37dcb186ec85a480413de4775c83a907c9c2f17f8f4ebd"
   },
   "_internal/websockets-17.4.dist-info/INSTALLER": {
    "size": 4,

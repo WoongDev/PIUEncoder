@@ -35,6 +35,17 @@
 </div>
 </div>
 </div>
+<div id="presetModal" class="modal hidden">
+<div class="modal-box">
+<h3 id="presetTitle">이 영역을 프리셋으로 저장할까요?</h3>
+<p id="presetDesc">방송 화면 구성이 같으면 다음부터 이 영역이 먼저 적용됩니다. 이름을 지어 주세요.</p>
+<input id="presetName" maxlength="30" placeholder="예) 오락실 방송">
+<div class="row modal-btns">
+<button id="presetSave" class="primary">저장</button>
+<button id="presetSkip">저장 안 함</button>
+</div>
+</div>
+</div>
 <main class="stage">
 <section class="screen" id="step1">
 <div class="center scroll">
@@ -89,6 +100,7 @@
 <div class="left" id="slot2">
 <div id="roiBox" class="roi-box hidden">
 <div class="roi-head"><b>게임 화면 영역</b> <span id="roiMsg" class="muted"></span></div>
+<div id="roiPresets" class="presets"></div>
 <div class="roi-stage" id="roiStage">
 <img id="roiImg" alt="" draggable="false">
 <div id="roiRect"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div>
@@ -116,6 +128,8 @@
 <div class="row">
 <button id="analyzeBtn" class="primary">자동 분석</button>
 <label class="chk"><input type="checkbox" id="forceChk"> 다시 분석</label>
+<span class="sep"></span>
+<label class="chk" title="왼쪽 영상 미리보기를 끄고 오른쪽 패널을 넓게 씁니다"><input type="checkbox" id="pv2" checked> 미리보기</label>
 </div>
 <p class="hint">분석은 먼저 게임 화면 영역을 5초 안에 찾아 보여 줍니다. 확인하거나 고쳐서 확정하면 그 영역만 분석합니다.</p>
 <div class="progline">
@@ -147,14 +161,11 @@
 <button class="ptab active" data-p="list">곡 목록 <span id="segCount" class="muted"></span></button>
 <button class="ptab" data-p="chap">타임라인 텍스트</button>
 <button class="ptab" data-p="exp">내보내기</button>
+<label class="chk pvtoggle" title="왼쪽 영상 미리보기를 끄고 오른쪽 패널을 넓게 씁니다"><input type="checkbox" id="pv3" checked> 미리보기</label>
 </div>
 <div class="ppane" id="p-list">
 <div class="toolbar">
 <label class="chk"><input type="checkbox" id="checkAll" checked> 전체</label>
-<span class="sep"></span>
-앞 <input type="number" id="allPre" step="0.5" value="2">
-뒤 <input type="number" id="allPost" step="0.5" value="1"> 초
-<button id="applyPadBtn">모두 적용</button>
 <span class="sep"></span>
 <button id="addSegBtn" title="플레이어의 현재 위치에서 곡 구간을 직접 추가">+ 곡 추가</button>
 </div>
@@ -175,7 +186,7 @@
 <button id="tlSave">파일로 저장</button>
 <span id="tlMsg" class="muted"></span>
 </div>
-<p class="hint">체크한 곡만 들어갑니다. 유튜브는 첫 챕터가 00:00이고, 챕터가 3개 이상, 각 10초 이상이어야 챕터로 인식합니다.</p>
+<p class="hint">체크와 상관없이 찾은 곡이 모두 들어갑니다 (체크는 내보낼 영상만 고릅니다). 유튜브는 첫 챕터가 00:00이고, 챕터가 3개 이상, 각 10초 이상이어야 챕터로 인식합니다.</p>
 </div>
 </div>
 <div class="ppane hidden" id="p-exp">
