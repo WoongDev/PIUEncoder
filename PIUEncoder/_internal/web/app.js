@@ -5,8 +5,24 @@ async function api(url, body) {
 const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 const r = await fetch(url, opt);
 const j = await r.json().catch(() => ({}));
-if (!r.ok) throw new Error(j.error || (typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail)) || r.statusText);
+if (!r.ok) {
+const d = j.detail;
+const e = new Error(j.error || (typeof d === "string" ? d : d && d.error ? d.error : JSON.stringify(d)) || r.statusText);
+if (d && d.ytdlp) e.ytdlp = true;
+throw e;
+}
 return j;
+}
+function failMsg(e) {
+status(e.message, true);
+if (e.ytdlp && !failMsg.asked) {
+failMsg.asked = true; setTimeout(() => { failMsg.asked = false; }, 30000);
+if (confirm("yt-dlp(유튜브 받기 도구)가 오래되었거나 문제가 있는 것 같아요.\n" +
+"유튜브가 바뀌면 yt-dlp를 새 버전으로 바꿔야 할 때가 많습니다.\n\n기본설정에서 yt-dlp를 확인하고 업데이트할까요?")) {
+goStep(4); $("#ytdlpBox").scrollIntoView({ block: "center" }); $("#ytdlpBox").classList.add("flash");
+setTimeout(() => $("#ytdlpBox").classList.remove("flash"), 2500);
+}
+}
 }
 function status(msg, err) { const s = $("#status"); s.textContent = msg || ""; s.title = msg || ""; s.style.color = err ? "#f87171" : "var(--muted)"; }
 let toastTimer = null;
@@ -84,7 +100,7 @@ async function cleanupJob(vid, lq, hq, ask) {
 if (!lq && !hq) return;
 if (ask && !confirm(`${[lq ? "분석용 360p 영상" : "", hq ? "원본 화질 영상 파일" : ""].filter(Boolean).join("과 ")}을 지울까요?\n지운 파일은 되돌릴 수 없습니다. (잘라서 내보낸 곡 파일은 그대로 둡니다)`)) return false;
 try { const r = await api("/api/job/cleanup", { vid, lq, hq }); toast(`${r.removed.length ? "지웠습니다" : "지울 파일이 없었습니다"}`, true); return true; }
-catch (e) { status(e.message, true); return false; }
+catch (e) { failMsg(e); return false; }
 }
 async function beginNewJob() {
 if (state.analyzing || state.jobs.dlRunning) {
@@ -121,7 +137,7 @@ if (j.status === "need_roi" && !roiAsked && hooks.needRoi) { roiAsked = true; ho
 if (j.status !== "need_roi") roiAsked = false;
 if (j.status === "done") return j.result;
 if (j.status === "cancelled") { setProg(progEl, j.progress, "중지됨"); throw new Cancelled(j.message || "중지됨"); }
-if (j.status === "error") { setProg(progEl, 1, "오류: " + j.error); throw new Error(j.error); }
+if (j.status === "error") { setProg(progEl, 1, "오류: " + j.error); const e = new Error(j.error); if (j.ytdlp_suspect) e.ytdlp = true; throw e; }
 await new Promise((r) => setTimeout(r, 700));
 }
 }
@@ -157,66 +173,57 @@ const want = +(state.cfg.default_height || 1080);
 const pref = i.qualities.find((q) => q.height <= want) || i.qualities[i.qualities.length - 1];
 if (pref) sel.value = pref.height;
 status("");
-} catch (e) { status(e.message, true); }
+} catch (e) { failMsg(e); }
 };
-function askLive() {
-const saved = localStorage.getItem("piu_live_choice");
-if (saved === "live" || saved === "only") return Promise.resolve(saved === "live");
-return new Promise((resolve) => {
-const m = $("#dlAsk"); m.classList.remove("hidden"); $("#dlAskRemember").checked = false;
-const done = (v) => {
-m.classList.add("hidden");
-if (v !== null && $("#dlAskRemember").checked) { localStorage.setItem("piu_live_choice", v ? "live" : "only"); showAskReset(); }
-resolve(v);
-};
-$("#dlAskLive").onclick = () => done(true);
-$("#dlAskOnly").onclick = () => done(false);
-$("#dlAskCancel").onclick = () => done(null);
-$("#dlAskLive").focus();
-});
-}
-function showAskReset() {
-const v = localStorage.getItem("piu_live_choice");
-$("#askReset").classList.toggle("hidden", !v);
-$("#askReset").textContent = v ? `(지금은 묻지 않고 "${v === "live" ? "받으면서 분석" : "다운로드 후 분석"}" · 다시 묻기 켜기)` : "";
-}
-$("#askReset").onclick = (e) => { e.preventDefault(); localStorage.removeItem("piu_live_choice"); showAskReset(); toast("다운로드 전에 다시 묻습니다", true); };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#dlAsk").classList.contains("hidden")) $("#dlAskCancel").click(); });
-showAskReset();
 $("#ytDlBtn").onclick = async () => {
 if (!$("#ytUrl").value.trim()) return;
-const live = await askLive();
-if (live === null) return;
 if (!(await beginNewJob())) return;
-$("#ytDlBtn").disabled = true;
+setDlButtons(true);
 try {
-const r = await api("/api/yt/download", { url: $("#ytUrl").value.trim(), height: +$("#ytQuality").value, prefer_avc: $("#ytAvc").checked, analyze: live });
+const r = await api("/api/yt/download", { url: $("#ytUrl").value.trim(), height: +$("#ytQuality").value, prefer_avc: $("#ytAvc").checked, analyze: true });
 state.jobs.dl = r.job; state.jobs.an = r.analysis_job; state.jobs.dlRunning = true;
 $("#dlStop").classList.remove("hidden");
-if (live) {
 openVideo({ vid: r.vid, name: r.name, info: r.info, ready: false });
-status("다운로드하면서 분석합니다. 자르기는 다운로드가 끝나면 열립니다.");
+status("받으면서 분석합니다. 자르기는 다운로드가 끝나면 열립니다.");
 runAnalysisJob(r.analysis_job, true);
-} else status("다운로드 중 · 끝나면 자동으로 분석합니다");
 const v = await waitJob(r.job, $("#dlProg"));
 $("#dlStop").classList.add("hidden"); state.jobs.dlRunning = false;
-if (live && state.vid === v.vid) markReady(v);
-else { openVideo(v); startAnalysis(null); }
-toast("다운로드 완료" + (live ? " · 이제 내보낼 수 있어요" : " · 분석을 시작합니다"), true);
+if (state.vid === v.vid) markReady(v);
+toast("다운로드 완료 · 이제 내보낼 수 있어요", true);
 } catch (e) {
 $("#dlStop").classList.add("hidden"); state.jobs.dlRunning = false;
 if (e instanceof Cancelled) { status("다운로드를 중지했습니다"); toast("다운로드를 중지했습니다"); }
-else status(e.message, true);
+else failMsg(e);
 }
-$("#ytDlBtn").disabled = false;
+setDlButtons(false);
 };
+$("#ytDlOnlyBtn").onclick = async () => {
+if (!$("#ytUrl").value.trim()) return;
+setDlButtons(true);
+try {
+const r = await api("/api/yt/download", { url: $("#ytUrl").value.trim(), height: +$("#ytQuality").value, prefer_avc: $("#ytAvc").checked, analyze: false });
+state.jobs.dl = r.job; state.jobs.an = null; state.jobs.dlRunning = true;
+$("#dlStop").classList.remove("hidden");
+status("전체 영상을 받는 중입니다");
+const v = await waitJob(r.job, $("#dlProg"));
+$("#dlStop").classList.add("hidden"); state.jobs.dlRunning = false;
+status(`저장했습니다: ${v.path}`);
+toast("다운로드 완료 · PC 파일 탭에서 불러와 분석할 수 있어요", true);
+} catch (e) {
+$("#dlStop").classList.add("hidden"); state.jobs.dlRunning = false;
+if (e instanceof Cancelled) { status("다운로드를 중지했습니다"); toast("다운로드를 중지했습니다"); }
+else failMsg(e);
+}
+setDlButtons(false);
+};
+function setDlButtons(busy) { $("#ytDlBtn").disabled = busy; $("#ytDlOnlyBtn").disabled = busy; }
 $("#dlStop").onclick = () => cancelJobs([state.jobs.dl, state.jobs.an],
 "다운로드를 중지할까요?\n받으면서 하던 분석도 함께 멈추고, 받다 만 파일은 지웁니다.");
 $("#pickBtn").onclick = async () => {
-try { const v = await api("/api/local/pick", {}); if (!v.cancelled && (v.vid === state.vid || await beginNewJob())) openVideo(v); } catch (e) { status(e.message, true); }
+try { const v = await api("/api/local/pick", {}); if (!v.cancelled && (v.vid === state.vid || await beginNewJob())) openVideo(v); } catch (e) { failMsg(e); }
 };
 $("#openPathBtn").onclick = async () => {
-try { const v = await api("/api/local/open", { path: $("#localPath").value }); if (v.vid === state.vid || await beginNewJob()) openVideo(v); } catch (e) { status(e.message, true); }
+try { const v = await api("/api/local/open", { path: $("#localPath").value }); if (v.vid === state.vid || await beginNewJob()) openVideo(v); } catch (e) { failMsg(e); }
 };
 async function loadRecent() {
 const list = await api("/api/recent");
@@ -314,7 +321,7 @@ if (state.step === 2) goStep(3);
 }
 } catch (e) {
 if (e instanceof Cancelled) { status("분석을 중지했습니다"); toast("분석을 중지했습니다"); }
-else status(e.message, true);
+else failMsg(e);
 closeRoi();
 }
 $("#anStop").classList.add("hidden");
@@ -326,7 +333,7 @@ try {
 const { job } = await api("/api/analyze", { vid: state.vid, force: $("#forceChk").checked || !!roi, roi });
 goStep(2);
 runAnalysisJob(job, false);
-} catch (e) { status(e.message, true); }
+} catch (e) { failMsg(e); }
 }
 $("#anStop").onclick = () => cancelJobs([state.jobs.an], "분석을 중지할까요?\n지금까지 진행한 분석 결과는 저장되지 않습니다.");
 $("#addSegBtn").onclick = () => {
@@ -461,6 +468,8 @@ $("#setDelLq").checked = !!c.config.delete_prev_lq; $("#setDelHq").checked = !!c
 $("#prevDelLq").checked = !!c.config.delete_prev_lq; $("#prevDelHq").checked = !!c.config.delete_prev_hq;
 $("#expDir").placeholder = c.config.export_dir || c.export_dir;
 const enc = $("#expEnc"); enc.innerHTML = `<option value="auto">자동 (${state.cfg.device === "gpu" ? c.encoders[0] : "libx264"})</option>` + c.encoders.map((e) => `<option>${e}</option>`).join("");
+$("#verText").textContent = c.version || "";
+refreshYtdlp(false);
 showDevices();
 }
 $("#saveCfgBtn").onclick = async () => {
@@ -598,7 +607,7 @@ $("#tlSave").onclick = async () => {
 try {
 const r = await api("/api/timeline/save", { text: $("#tlText").value, name: state.name || "timeline", out_dir: $("#expDir").value.trim() });
 $("#tlMsg").textContent = `저장: ${r.path}`; toast("타임라인을 저장했습니다", true);
-} catch (e) { status(e.message, true); }
+} catch (e) { failMsg(e); }
 };
 function preview(s, a, b) {
 if (!state.ready) return toast("다운로드가 끝나면 미리볼 수 있어요");
@@ -658,7 +667,7 @@ $("#exList").innerHTML = outs.map((o) => `<li>${esc(o)}</li>`).join("");
 status(`${outs.length}개 파일 저장 완료`); toast(`${outs.length}개 파일 저장 완료`, true);
 } catch (e) {
 if (e instanceof Cancelled) { status("내보내기를 중지했습니다 (만들던 파일은 지웠습니다)"); toast("내보내기를 중지했습니다"); }
-else status(e.message, true);
+else failMsg(e);
 }
 $("#exStop").classList.add("hidden");
 $("#exportBtn").disabled = !state.ready;
@@ -670,7 +679,7 @@ async function chooseFolder(input) {
 try {
 const r = await api("/api/pick_folder", { initial: input.value.trim() || input.placeholder });
 if (!r.cancelled) { input.value = r.path; input.dispatchEvent(new Event("change")); }
-} catch (e) { status(e.message, true); }
+} catch (e) { failMsg(e); }
 }
 $("#setExportChoose").onclick = () => chooseFolder($("#setExportDir"));
 $("#expDirChoose").onclick = () => chooseFolder($("#expDir"));
@@ -678,3 +687,74 @@ $("#expMode").onchange = () => { const copy = $("#expMode").value === "copy"; $(
 window.addEventListener("beforeunload", (e) => { if (state.analyzing || state.jobs.dlRunning) { e.preventDefault(); e.returnValue = ""; } });
 goStep(1);
 loadConfig().catch((e) => status(e.message, true));
+async function checkUpdate(manual) {
+const info = $("#updInfo");
+if (manual) { $("#updCheckBtn").disabled = true; info.textContent = "확인 중…"; }
+try {
+const r = await api("/api/update/check");
+if (r.error) { info.textContent = `확인하지 못했습니다 (${r.error})`; if (manual) toast("업데이트 정보를 가져오지 못했습니다"); return; }
+info.textContent = r.latest ? `최신 버전 ${r.latest}${r.date ? " (" + r.date + ")" : ""} · ${r.source}에서 확인` : "";
+if (r.update) showUpdate(r);
+else if (manual) toast(r.dev ? "개발용 실행에서는 업데이트하지 않습니다" : "최신 버전을 쓰고 있어요", true);
+} catch (e) { info.textContent = "확인하지 못했습니다: " + e.message; }
+finally { $("#updCheckBtn").disabled = false; }
+}
+function showUpdate(r) {
+$("#updLatest").textContent = r.latest; $("#updCurrent").textContent = r.current;
+$("#updNotes").innerHTML = (r.notes || []).map(([v, lines]) =>
+`<h4>${esc(v)}</h4><ul>${(lines || []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`).join("") || "<p>변경 내역이 없습니다</p>";
+$("#updProg").classList.add("hidden"); $("#updGo").disabled = false; $("#updLater").disabled = false;
+$("#updModal").classList.remove("hidden");
+}
+$("#updLater").onclick = () => $("#updModal").classList.add("hidden");
+$("#updCheckBtn").onclick = () => checkUpdate(true);
+$("#updGo").onclick = async () => {
+$("#updGo").disabled = true; $("#updLater").disabled = true;
+try {
+const r = await api("/api/update/apply", {});
+await waitJob(r.job, $("#updProg"));
+setProg($("#updProg"), 1, "업데이트 완료 · 다시 시작합니다");
+await api("/api/update/restart", {});
+} catch (e) {
+setProg($("#updProg"), 1, "업데이트 실패: " + e.message);
+$("#updLater").disabled = false; $("#updGo").disabled = false;
+}
+};
+async function refreshYtdlp(withLatest) {
+try {
+const r = await api("/api/ytdlp/status");
+$("#ytdlpVer").textContent = r.installed ? r.version : (r.dev_module ? r.version : "없음");
+$("#ytdlpInfo").textContent = r.latest ? `최신 ${r.latest}` + (r.update ? " · 새 버전이 있어요" : r.installed ? " · 최신입니다" : "") : "";
+return r;
+} catch (e) { $("#ytdlpInfo").textContent = "확인하지 못했습니다: " + e.message; return null; }
+}
+async function installYtdlp(r) {
+$("#ytdlpBtn").disabled = true;
+try {
+const j = r && r.installing ? r.installing : (await api("/api/ytdlp/update", {})).job;
+toast("yt-dlp를 받는 중입니다…", true);
+await waitJob(j, $("#ytdlpProg"));
+toast("yt-dlp를 준비했습니다", true);
+} catch (e) { toast("yt-dlp를 받지 못했습니다: " + e.message); }
+$("#ytdlpBtn").disabled = false; refreshYtdlp();
+}
+$("#ytdlpBtn").onclick = async () => {
+$("#ytdlpInfo").textContent = "확인 중…";
+const r = await refreshYtdlp(true);
+if (!r) return;
+if (!r.installed || r.update) await installYtdlp(r);
+else toast(r.dev_module ? "개발용 실행: 파이썬 yt-dlp 모듈을 쓰는 중입니다" : "yt-dlp가 최신입니다", true);
+};
+async function startupYtdlp() {
+try {
+const r = await api("/api/ytdlp/status?auto=true");
+refreshYtdlp();
+if (r.installing) { installYtdlp(r); return; }
+if (r.update) {
+while (!$("#updModal").classList.contains("hidden")) await new Promise((x) => setTimeout(x, 1000));
+if (confirm(`yt-dlp(유튜브 받기 도구) 새 버전이 있어요.\n지금 ${r.version} → 새 버전 ${r.latest}\n\n지금 바꿀까요?`)) installYtdlp(r);
+}
+} catch (e) { /* 인터넷이 안 되면 다음에 */ }
+}
+if (!sessionStorage.getItem("piu_ytdlp_checked")) { sessionStorage.setItem("piu_ytdlp_checked", "1"); setTimeout(startupYtdlp, 3000); }
+if (!sessionStorage.getItem("piu_upd_checked")) { sessionStorage.setItem("piu_upd_checked", "1"); setTimeout(() => checkUpdate(false), 1500); }
