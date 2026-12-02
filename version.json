@@ -1,7 +1,10 @@
 {
- "version": "1.1.0",
+ "version": "1.1.1",
  "date": "2026-12-02",
  "notes": {
+  "1.1.1": [
+   "GitHub에서 Download ZIP으로 받으면 프로그램 창이 뜨지 않던 문제를 고쳤어요 (Windows가 붙이는 '인터넷에서 받은 파일' 표시 때문에 화면 부품이 막혔음)"
+  ],
   "1.1.0": [
    "작은 게임 화면(방송 레이아웃 360p)에서도 리절트 화면을 놓치지 않게 인식을 보강했어요 (78분 영상에서 7곡 → 20곡)",
    "유튜브 영상·오디오를 여러 조각으로 동시에 받아요. 방송 직후 '처리 중' 영상도 빨라졌어요 (78분 기준 20분 넘게 → 약 5분)",
@@ -13,8 +16,8 @@
  },
  "files": {
   "PIUEncoder.exe": {
-   "size": 11515649,
-   "sha256": "a9cb27a77bea685b12450e84b55a67b75493ecbfff4de4bf181dd1e0a942f46c"
+   "size": 11516337,
+   "sha256": "c2453321b4f07b0b5125c990dda61a5628b41b6db636c8b07ee2dc7413de6129"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -3814,7 +3817,7 @@
   },
   "_internal/base_library.zip": {
    "size": 1333717,
-   "sha256": "9b67ebbcfa6e77868df04c8e4ea0692d635274430052108c7ea25a54546406c2"
+   "sha256": "9c0472e878475c857445ec5d787a41e44e354dfd135bed056307048878ca9d0e"
   },
   "_internal/certifi/cacert.pem": {
    "size": 223646,
@@ -3910,7 +3913,7 @@
   },
   "_internal/data/result_jingle.npz": {
    "size": 8444,
-   "sha256": "2c4b5391042985247cc7ec504afdd538845c458d258800e68416dac2d82c5da8"
+   "sha256": "42431b8666214f7a9845f277ada74273b1135c23e455f94a250b52f316336b81"
   },
   "_internal/data/songs.txt": {
    "size": 193,
@@ -3918,7 +3921,7 @@
   },
   "_internal/data/start_sound.npz": {
    "size": 8444,
-   "sha256": "0e6e8b9e834d268b760fbd441ed318a3fdbb330b38158b2eac9964023e33060d"
+   "sha256": "ad38ff215a9846b259c9a5742b74c96d317842c1c555d12c7c8c05d2421607a7"
   },
   "_internal/ffmpeg-compat/ffmpeg.exe": {
    "size": 87638016,
@@ -4174,7 +4177,7 @@
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
    "size": 3222528,
-   "sha256": "7a8e59f4ce08f5efb9398f333d647325887f9383558d0765f58e180923d82287"
+   "sha256": "de6f12a2436d4572323b36d1c56583b8891051bf4b59ace30162e27f2ddd8cef"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
