@@ -1,7 +1,10 @@
 {
- "version": "1.2.2",
- "date": "2026-12-03",
+ "version": "1.2.3",
+ "date": "2026-12-04",
  "notes": {
+  "1.2.3": [
+   "휴대폰 앱과 버전 번호를 맞췄어요 (PC 기능 변경 없음)"
+  ],
   "1.2.2": [
    "업데이트가 '다른 프로세스가 파일을 사용 중' 오류로 실패하던 문제를 고쳤어요. 이제 업데이트 파일은 프로그램이 완전히 끝난 뒤에 바꿔 끼우고, 프로그램을 다시 켜요"
   ],
@@ -59,7 +62,7 @@
  "files": {
   "PIUEncoder.exe": {
    "size": 11528720,
-   "sha256": "bf9d7e0fa2774bf47bde46ee0854ce471760bc837ad66b3951626401e96d5ec2"
+   "sha256": "bf244964f5285f11805b387fd099f0fbbe873337765cbe1d8be425b0ca5d1120"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -4351,7 +4354,7 @@
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
    "size": 4192256,
-   "sha256": "ddc1ec0d618bfd67210dba7bc4b617a783308f8b5b88d989311be9bd810c22d5"
+   "sha256": "dd769e2eb655c9ab42cf57bcdcf42c65ec5b6551a84dec6c287c96bdb180986c"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
