@@ -535,6 +535,7 @@ $("#prevDelLq").checked = !!c.config.delete_prev_lq; $("#prevDelHq").checked = !
 $("#expDir").placeholder = c.config.export_dir || c.export_dir;
 const enc = $("#expEnc"); enc.innerHTML = `<option value="auto">자동 (${state.cfg.device === "gpu" ? c.encoders[0] : "libx264"})</option>` + c.encoders.map((e) => `<option>${e}</option>`).join("");
 $("#verText").textContent = c.version || "";
+$("#hdrVer").textContent = c.version ? "v" + c.version : "";
 refreshYtdlp(false);
 showDevices();
 }
@@ -592,7 +593,7 @@ row.innerHTML = `
 <div class="line"><input class="title ${low}" value="${esc(s.title)}" placeholder="곡 제목" list="cand_${s.id}"><datalist id="cand_${s.id}">${cands}</datalist></div>
 <div class="line"><input class="level" value="${esc(s.level)}" placeholder="레벨 (S18)">
 ${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}
-<span class="meta">${s.manual ? "" : `신뢰도 ${s.title_conf}%${s.id_method === "jacket" ? " (곡 화면)" : ""}${s.start_method === "sound" ? " · 시작 소리 기준" : ""}`}</span></div>
+<span class="meta">${s.manual ? "" : `신뢰도 ${s.title_conf}%${s.id_method === "jacket" ? " (곡 화면)" : s.id_method === "thumb" ? " (썸네일)" : s.id_method === "songdb" ? " (곡 목록)" : ""}${s.start_method === "sound" ? " · 시작 소리 기준" : ""}`}</span></div>
 ${timeLine("시작", "ts", s.song_start, s.orig_start)}
 ${timeLine("끝", "te", s.result_end, s.orig_end)}
 <div class="line muted">길이 <span class="dur">${fmt(cutRange(s)[1] - cutRange(s)[0])}</span></div>

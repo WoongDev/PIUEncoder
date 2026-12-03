@@ -1,7 +1,20 @@
 {
- "version": "1.1.3",
- "date": "2026-12-02",
+ "version": "1.2.0",
+ "date": "2026-12-03",
  "notes": {
+  "1.2.0": [
+   "곡 구간 분석 v2: PC와 휴대폰이 같은 규칙으로 곡을 찾아요 (버전 번호도 PC·휴대폰 공통 1.2.0부터)",
+   "곡 시작: 곡을 고를 때 나는 '팡' 소리 뒤 곡 정보 화면의 썸네일을 곡 목록(약 760곡)과 비교해 곡을 바로 알아내요. 썸네일로 맞힌 곡은 제목을 글자로 읽지 않아 더 빠르고 정확해요",
+   "시작 소리만 있고 리절트가 없는 곳은 곡 정보 화면(썸네일·BPM·Composed by 등)이 보일 때만 곡으로 넣어요. 대기 화면·데모 소리를 곡으로 잡던 문제가 줄어요",
+   "실패로 끝난 곡: 'HEY! IS THIS REALLY YOUR BEST?' 소리나 화면을 찾아 그 직전을 곡 끝으로 하고 목록에 '실패'로 표시해요",
+   "38초보다 짧은 구간은 곡으로 만들지 않아요 (앞 곡과 겹쳐 짧아진 중복도 버려요)",
+   "리절트 화면 인식: 흐릿한 글자(RIVAL·점수·판정 단어의 한 글자 오타)도 인정하고, 글자가 조금 모자라도 리절트 멜로디나 등급·플레이트 그림이 맞으면 리절트로 인정해요",
+   "크레딧 끝 PLAY RESULT 화면의 곡 수보다 찾은 곡이 적으면 그 구간을 한 번 더 확인해요",
+   "레벨: 레벨 공 색(빨강 싱글·초록 더블·노랑 CO-OP·파랑 하프 더블)과 숫자로 읽고, 곡 목록에 없는 레벨이면 비워요. 제목은 곡 목록의 한글·영문 제목과 비교해 맞춰요",
+   "유튜브 서버가 응답을 끊으면 같은 부분을 5번까지 다시 받아요 ('유튜브 서버가 응답을 하지 않아요, 다시 시도 중'). 소리 받기가 끝내 실패해도 영상만으로 분석을 계속해요",
+   "원본 화질 제목 화면 받기가 2번 실패하면 그 영상에서는 저화질로만 읽어 시간을 아껴요",
+   "화면 위쪽 제목 옆에 지금 버전을 보여 줘요"
+  ],
   "1.1.3": [
    "게임 화면 영역 프리셋: 영역을 처음 확정하면 이름을 붙여 저장하고, 다음부터 그 영역이 먼저 적용돼요",
    "저장된 프리셋과 다른 영역으로 고치면 새 프리셋으로 저장할지 물어봐요. 영역 확인 화면 위쪽 버튼으로 골라 쓰고 지울 수 있어요 (최대 10개)",
@@ -28,7 +41,7 @@
  "files": {
   "PIUEncoder.exe": {
    "size": 11528720,
-   "sha256": "874e38c0535c18a4950a502db6d98f948fe533a285d2d823ff83d1c22fa9c058"
+   "sha256": "dbc5b82cb6811a9eb9268de3178c8d713a2df6518f34e98a729db556115ce783"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -3828,7 +3841,7 @@
   },
   "_internal/base_library.zip": {
    "size": 1333717,
-   "sha256": "b207cca4de6f01b0954eff6274c5227312c2269848cf52d0f58768894a0bfc05"
+   "sha256": "5c6f10aeea07f46bdbac322fd1927864f4ca0ddf9a6f5e1285cb76c2f593a88d"
   },
   "_internal/certifi/cacert.pem": {
    "size": 223646,
@@ -3921,6 +3934,130 @@
   "_internal/cv2/version.py": {
    "size": 95,
    "sha256": "ad66aa192153dd802533653c59d0cf390c80116d006f1cf1b216189b362fdf46"
+  },
+  "_internal/data/ref/fail/fail_screen.png": {
+   "size": 3126429,
+   "sha256": "3576293954080ccb39f20d911572fe6279e26f4701bd13bc80e2c3f4f61ee21d"
+  },
+  "_internal/data/ref/fail/fail_sound.wav": {
+   "size": 485844,
+   "sha256": "34e5479214c689a5ff956faa75e6c7ff0ec3c42191510b50d124b6a6cf9c66fe"
+  },
+  "_internal/data/ref/grade/A.png": {
+   "size": 37215,
+   "sha256": "16a8db71cce81bdbc7235f5debabab1bdcd12572cfe5ec8c433d82cabe18df90"
+  },
+  "_internal/data/ref/grade/AA.png": {
+   "size": 48619,
+   "sha256": "75bb0f70230357f0aa434e24e309960086b75d6f3e1df923e57d0617981b9b25"
+  },
+  "_internal/data/ref/grade/AAA.png": {
+   "size": 52320,
+   "sha256": "378edbb725de8eb3b218a72cb5ce02167f0cc2f86df6df4610ac3e6b4ea241f8"
+  },
+  "_internal/data/ref/grade/AAA_plus.png": {
+   "size": 63687,
+   "sha256": "dbbe81dfb620ceacd9a33f0af3db8b0f19b5f64d005fc75e74fdb794eaceda1a"
+  },
+  "_internal/data/ref/grade/AA_plus.png": {
+   "size": 58807,
+   "sha256": "075ba60d5a103fad1852cf3c87bc6a06f8b81ae175a54c2a7b9fb49665242912"
+  },
+  "_internal/data/ref/grade/A_plus.png": {
+   "size": 44175,
+   "sha256": "1ae9336384b273b13d51733abfefbd6086616a6cee6d4ea1cf3486c3c5dbddee"
+  },
+  "_internal/data/ref/grade/S.png": {
+   "size": 35016,
+   "sha256": "e5a826ef0e73fa4d89c0e628f06e6c03fa7319a5a4b15428ff275174f2c260d3"
+  },
+  "_internal/data/ref/grade/SS.png": {
+   "size": 48673,
+   "sha256": "f68fffadb9e8e980958eb3f754007447fc43554c1b80649267bfcac1e0e15432"
+  },
+  "_internal/data/ref/grade/SSS.png": {
+   "size": 62897,
+   "sha256": "2b20542f8ef17bcb3e0b74f6857eb1a08dcb5f894699d314d8e798766b458b2b"
+  },
+  "_internal/data/ref/grade/SSS_plus.png": {
+   "size": 72606,
+   "sha256": "81c9f617b9ad416c285b225ca141e489f3a7058d886807c6fb8f347126f6e2ed"
+  },
+  "_internal/data/ref/grade/SS_plus.png": {
+   "size": 57509,
+   "sha256": "2f0bddafeea576612022a1c750ef21358eb4d90667cd7ff20195ba37481ba87b"
+  },
+  "_internal/data/ref/grade/S_plus.png": {
+   "size": 43698,
+   "sha256": "6d6cb2a3e40d4927b7fc05cccab1179abe0b2d42e45f5242371f5e7a018f3ff5"
+  },
+  "_internal/data/ref/level_ball/coop.png": {
+   "size": 68009,
+   "sha256": "8eb62c0dd44e3a4f5a59983a71ac223d5803cd47570c46b50791d150a0e03acb"
+  },
+  "_internal/data/ref/level_ball/double.png": {
+   "size": 62968,
+   "sha256": "ea85c107154e91f0bf89de2976b1a651951a4c5073f97039d89827f0f851837c"
+  },
+  "_internal/data/ref/level_ball/half_double.png": {
+   "size": 71614,
+   "sha256": "749b1e5fc921e089519474bafb58a2d414574ff672b96351ac968c6f5f624482"
+  },
+  "_internal/data/ref/level_ball/single.png": {
+   "size": 60387,
+   "sha256": "8ba3723a2ff7f32eaa2439d7e6709274dac4f0be4055b64ac01482195d9f424c"
+  },
+  "_internal/data/ref/plate/EG_extreme.png": {
+   "size": 42422,
+   "sha256": "0b8c54c476ddaab3c892295a9f7c7668b80c1e4e60325c9c682f9f4403a91d05"
+  },
+  "_internal/data/ref/plate/FG_fair.png": {
+   "size": 30666,
+   "sha256": "c4623ca320d0c06533f6dc126d5f513e70f84536b2f29f4375ab0261c689a83e"
+  },
+  "_internal/data/ref/plate/MG_marvelous.png": {
+   "size": 47298,
+   "sha256": "f407faa7b98b3ba5c9593fda906d51018dd723dae9a6251f9fd1607847410012"
+  },
+  "_internal/data/ref/plate/PG_perfect.png": {
+   "size": 44074,
+   "sha256": "e801a4ed8bb405229bf290964820e5fed92969c868f496c8c7d798d40d023ddb"
+  },
+  "_internal/data/ref/plate/RG_rough.png": {
+   "size": 36542,
+   "sha256": "a4e24d3dc73399fb9789fba5ae0f0a33460c9ed7314d45bdf82ace9a0b6bc910"
+  },
+  "_internal/data/ref/plate/SG_superb.png": {
+   "size": 37655,
+   "sha256": "5abf88f3bc60fd2c7da0f9a2e29e267289768e76b4fbbe821f0ce8e88040ccfe"
+  },
+  "_internal/data/ref/plate/TG_talented.png": {
+   "size": 41201,
+   "sha256": "9463c7418d22bbee01ed7a116668ffb7665aec469a01349187d956b3d262081a"
+  },
+  "_internal/data/ref/plate/UG_ultimate.png": {
+   "size": 44820,
+   "sha256": "cf3eaa3b99163b4710dd9c41a115f25effb86d59b9481d81199d91bd4449a01e"
+  },
+  "_internal/data/ref/play_result_background.png": {
+   "size": 1839628,
+   "sha256": "bbcff8fffc61da65ba8957e7a937d93c7fd3e441cbbd82b2e12ab1863ad90f87"
+  },
+  "_internal/data/ref/result_background.png": {
+   "size": 1720718,
+   "sha256": "8283d374c4b5fc145db5ce00b26da52be2c832f26f36464b97c2170a856d327a"
+  },
+  "_internal/data/ref/song_db.json": {
+   "size": 339858,
+   "sha256": "65a8ea7bd4bbe8a4e6ba25174380e7878be0bc513b168f8c4eb034df980af423"
+  },
+  "_internal/data/ref/sound/result_sound.wav": {
+   "size": 980354,
+   "sha256": "c7885e8c5f0708900c0810f8426db203515df5a9af21adcd84532d85f4416776"
+  },
+  "_internal/data/ref/sound/start_sound.wav": {
+   "size": 351548,
+   "sha256": "2e72af1e38704633f56063fa369384d85f2c0949ac164edb3242805f394ab0d3"
   },
   "_internal/data/result_jingle.npz": {
    "size": 8444,
@@ -4187,8 +4324,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 3270144,
-   "sha256": "efe39304ebcab067a2345eaf908ff206ef41087ef6af2fb1dc5fa7255eb6de1f"
+   "size": 3774976,
+   "sha256": "b7e8b6a3fe6885a7e174818d5c1efe42537f024b10e26026eff39088da86d747"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
@@ -4435,16 +4572,16 @@
    "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
   },
   "_internal/web/app.js": {
-   "size": 49522,
-   "sha256": "cd986d479b5de6c313abd86d714410f51e47304490e90fccaeb997b523aa6d59"
+   "size": 49672,
+   "sha256": "f7eec4585a8ca6cc5c7dd18d207d28bde50ca81af78e4fdbeb0b24d516766f79"
   },
   "_internal/web/index.html": {
-   "size": 13499,
-   "sha256": "e8e1e6f6edcbda340e45908f4ddb2b3649a811000b267b2696c2e2b9459fd1d2"
+   "size": 13542,
+   "sha256": "3bda63700e111749817cab711f8a261305aff429f63dc1641de828e19b4b1bb8"
   },
   "_internal/web/style.css": {
-   "size": 12278,
-   "sha256": "c95713cc9c506d6eff37dcb186ec85a480413de4775c83a907c9c2f17f8f4ebd"
+   "size": 12362,
+   "sha256": "d4641a81c5abf8c9d741dc155d3b4c88cbcd45b574a516da0dc6943e163eac90"
   },
   "_internal/websockets-17.4.dist-info/INSTALLER": {
    "size": 4,
