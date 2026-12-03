@@ -1,6 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const state = { vid: null, info: null, name: "", ready: false, segments: [], encoders: [], cfg: {}, devices: {},
-previewEnd: null, activeId: null, roi: null, roiMethod: "", jobs: {}, analyzing: false, tlDirty: false, step: 1 };
+previewEnd: null, activeId: null, roi: null, roiMethod: "", jobs: {}, analyzing: false, tlDirty: false, step: 1,
+src: null, recId: null, recStatus: null };
 async function api(url, body) {
 const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 const r = await fetch(url, opt);
@@ -194,10 +195,12 @@ if (!$("#ytUrl").value.trim()) return;
 if (!(await beginNewJob())) return;
 setDlButtons(true);
 try {
-const r = await api("/api/yt/download", { url: $("#ytUrl").value.trim(), height: +$("#ytQuality").value, prefer_avc: $("#ytAvc").checked, analyze: true });
+const src = { kind: "youtube", url: $("#ytUrl").value.trim(), height: +$("#ytQuality").value, prefer_avc: $("#ytAvc").checked, title: $("#ytTitle").textContent };
+const r = await api("/api/yt/download", { url: src.url, height: src.height, prefer_avc: src.prefer_avc, analyze: true });
 state.jobs.dl = r.job; state.jobs.an = r.analysis_job; state.jobs.dlRunning = true;
 $("#dlStop").classList.remove("hidden");
 openVideo({ vid: r.vid, name: r.name, info: r.info, ready: false });
+state.src = src; state.recId = null; state.recStatus = null;
 status("받으면서 분석합니다. 자르기는 다운로드가 끝나면 열립니다.");
 runAnalysisJob(r.analysis_job, true);
 const v = await waitJob(r.job, $("#dlProg"));
@@ -256,6 +259,8 @@ el.innerHTML = state.ready
 : `<b>${esc(v.name)}</b> · ${fmt(i.duration)} <span class="warn">다운로드 중 — 받는 대로 분석 중</span>`;
 }
 function openVideo(v) {
+state.src = v.path && !v.remote ? { kind: "local", local_path: v.path, title: v.name } : null;
+state.recId = null; state.recStatus = null;
 state.vid = v.vid; state.info = v.info; state.name = v.name; state.ready = v.ready !== false; state.remote = v.remote || null;
 showRemoteNote();
 state.segments = []; state.roi = null; state.tlDirty = false;
@@ -318,7 +323,7 @@ $("#audioLine").textContent = "소리 분석: " + [a.used ? `리절트 멜로디
 }
 async function runAnalysisJob(jid, live) {
 state.jobs.an = jid; state.analyzing = true; updateLocks();
-$("#anStop").classList.remove("hidden");
+$("#anStop").classList.remove("hidden"); $("#anStopSave").classList.toggle("hidden", !state.src); $("#anResume").classList.add("hidden");
 try {
 const res = await waitJob(jid, $("#anProg"), {
 partial: (p) => applyResult(p, true),
@@ -326,6 +331,7 @@ needRoi: (req) => { goStep(2); openRoiEditor({ roi: req.roi, t: req.t, reason: r
 });
 applyResult(res, false);
 closeRoi();
+if (state.segments.length) saveRecord("done").then((ok) => ok && toast(`${state.segments.length}곡을 찾았어요 · 지난 작업에 저장했어요`, true));
 if (!state.segments.length) status("곡을 찾지 못했습니다. 화면 영역이나 감지 설정을 확인하거나 수동으로 추가해 보세요.", true);
 else {
 status(`${state.segments.length}곡 감지` + (state.ready ? "" : " · 다운로드가 끝나면 내보낼 수 있어요"));
@@ -337,7 +343,7 @@ if (e instanceof Cancelled) { status("분석을 중지했습니다"); toast("분
 else failMsg(e);
 closeRoi();
 }
-$("#anStop").classList.add("hidden");
+$("#anStop").classList.add("hidden"); $("#anStopSave").classList.add("hidden");
 state.analyzing = false; updateLocks(); renderSegments();
 }
 $("#analyzeBtn").onclick = () => startAnalysis(null);
@@ -348,7 +354,90 @@ goStep(2);
 runAnalysisJob(job, false);
 } catch (e) { failMsg(e); }
 }
-$("#anStop").onclick = () => cancelJobs([state.jobs.an], "분석을 중지할까요?\n지금까지 진행한 분석 결과는 저장되지 않습니다.");
+$("#anStop").onclick = () => cancelJobs([state.jobs.an], "분석을 중지할까요?\n지금까지 찾은 곡을 남기려면 '중지하고 저장'을 누르세요.");
+$("#anStopSave").onclick = async () => {
+if (!confirm("분석을 멈추고 지금까지 찾은 곡을 지난 작업에 저장할까요?\n나중에 지난 작업에서 열어 이어서 분석할 수 있어요.")) return;
+const jid = state.jobs.an;
+const pct = Math.round(parseFloat($("#anProg .bar").style.width) || 0);
+if (jid) await api(`/api/jobs/${jid}/cancel`, {}).catch(() => 0);
+if (await saveRecord("stopped", { percent: pct, stage: $("#anProg span").textContent })) toast("중지하고 저장했어요 · 새 작업 화면의 지난 작업에서 다시 열 수 있어요", true);
+};
+$("#anResume").onclick = () => { $("#anResume").classList.add("hidden"); startAnalysis(state.roi); };
+function recordFromState(status, extra = {}) {
+const src = state.src || {};
+return { id: state.recId || undefined, name: src.title || state.name, kind: src.kind || "local", url: src.url || null,
+height: src.height || null, prefer_avc: src.prefer_avc !== false, local_path: src.local_path || null,
+duration: state.info?.duration || 0, roi: state.roi, roi_method: state.roiMethod, status,
+segments: state.segments.map((s) => ({ ...s })), ...extra };
+}
+async function saveRecord(status, extra) {
+if (!state.src) return false;
+try {
+const r = await api("/api/records/save", { record: recordFromState(status, extra), vid: state.vid });
+state.recId = r.id; state.recStatus = status; loadRecords();
+return true;
+} catch (e) { console.warn(e); return false; }
+}
+let _autoT = null;
+function autoSave() {
+if (!state.recId || state.analyzing) return;
+clearTimeout(_autoT); _autoT = setTimeout(() => saveRecord(state.recStatus || "done"), 1500);
+}
+function fmtDate(sec) { const d = new Date(sec * 1000); const p = (v) => String(v).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+async function loadRecords() {
+let list = [];
+try { list = await api("/api/records"); } catch (e) { return; }
+const box = $("#recList"); box.innerHTML = list.length ? "" : `<span class="muted">저장한 작업이 없어요</span>`;
+list.forEach((r) => {
+const el = document.createElement("div"); el.className = "rec";
+const st = r.status === "stopped" ? `<span class="st stopped">중지 ${r.percent || 0}%</span>` : `<span class="st done">완료</span>`;
+el.innerHTML = `${r.thumb ? `<img src="/api/records/${r.id}/thumb?u=${r.updated}">` : `<img alt="">`}
+<div class="info"><b>${esc(r.name || r.url || r.local_path || "작업")}</b>
+<span class="muted">${fmtDate(r.updated)} · ${r.songs}곡 (체크 ${r.checked}) · ${r.kind === "youtube" ? `유튜브 ${r.height || ""}p` : "PC 파일"}</span> ${st}</div>
+<button class="primary" data-a="open">${r.status === "stopped" ? "이어하기" : "열기"}</button><button data-a="del">삭제</button>`;
+el.querySelector('[data-a="open"]').onclick = () => openRecord(r.id);
+el.querySelector('[data-a="del"]').onclick = async () => {
+if (!confirm(`'${r.name}' 작업 기록을 지울까요?\n(받은 영상이나 내보낸 파일은 지우지 않습니다)`)) return;
+await api(`/api/records/${r.id}/delete`, {}); if (state.recId === r.id) state.recId = null; loadRecords();
+};
+box.appendChild(el);
+});
+}
+async function openRecord(rid) {
+let rec;
+try { rec = await api(`/api/records/${rid}`); } catch (e) { return failMsg(e); }
+if (!(await beginNewJob())) return;
+let v;
+try {
+if (rec.kind === "youtube") {
+status("지난 작업: 분석용 영상을 다시 받는 중…");
+const r = await api("/api/yt/download", { url: rec.url, height: rec.height || 1080, prefer_avc: rec.prefer_avc !== false, analyze: true, reopen: true });
+if (r.job) {
+state.jobs.dl = r.job; state.jobs.dlRunning = true; $("#dlStop").classList.remove("hidden");
+try { v = await waitJob(r.job, $("#dlProg")); } finally { $("#dlStop").classList.add("hidden"); state.jobs.dlRunning = false; }
+} else v = r;
+} else {
+v = await api("/api/local/open", { path: rec.local_path });
+}
+} catch (e) {
+if (e instanceof Cancelled) return status("다시 받기를 중지했습니다");
+return failMsg(e);
+}
+openVideo(v);
+state.src = { kind: rec.kind, url: rec.url, height: rec.height, prefer_avc: rec.prefer_avc, local_path: rec.local_path, title: rec.name };
+state.recId = rec.id; state.recStatus = rec.status;
+state.segments = (rec.segments || []).map((s) => ({ ...s, _rec: rec.id }));
+state.roi = rec.roi; state.roiMethod = rec.roi_method || "manual";
+renderSegments(); updateTimelineText(true);
+if (rec.status === "stopped") {
+$("#anResume").classList.remove("hidden"); goStep(2);
+status(`지난 작업을 열었어요 (${state.segments.length}곡). '이어서 분석'을 누르면 저장한 게임 영역으로 분석을 다시 해요.`);
+} else {
+goStep(3); status(`지난 작업을 열었어요 (${state.segments.length}곡)`);
+}
+toast("지난 작업을 열었어요", true);
+}
+loadRecords();
 $("#addSegBtn").onclick = () => {
 const t = $("#player").currentTime || 0;
 const id = "m" + Date.now().toString(36);
@@ -528,6 +617,7 @@ for (const [k, label] of Object.entries(CFG_LABELS)) {
 f.insertAdjacentHTML("beforeend", `<label for="cfg_${k}">${label}</label><input id="cfg_${k}" type="number" step="any" value="${c.config[k]}">`);
 }
 f.insertAdjacentHTML("beforeend", `<label for="cfg_korean_ocr">한글 제목 인식</label><input id="cfg_korean_ocr" type="checkbox" ${c.config.korean_ocr ? "checked" : ""}>`);
+f.insertAdjacentHTML("beforeend", `<label for="cfg_analyze_failed" title="곡을 시작하고 38초 안에 실패하거나 그만둔 곡도 '실패' 표시를 붙여 목록에 넣어요. 체크는 꺼진 채로 들어가요">실패한 곡도 분석하기</label><input id="cfg_analyze_failed" type="checkbox" ${c.config.analyze_failed !== false ? "checked" : ""}>`);
 $("#setExportDir").value = c.config.export_dir || ""; $("#setExportDir").placeholder = c.export_dir;
 $("#setHeight").value = String(c.config.default_height || 1080);
 $("#setDelLq").checked = !!c.config.delete_prev_lq; $("#setDelHq").checked = !!c.config.delete_prev_hq;
@@ -542,6 +632,7 @@ showDevices();
 $("#saveCfgBtn").onclick = async () => {
 const d = {}; for (const k of Object.keys(CFG_LABELS)) d[k] = +$(`#cfg_${k}`).value;
 d.korean_ocr = $("#cfg_korean_ocr").checked;
+d.analyze_failed = $("#cfg_analyze_failed").checked;
 d.export_dir = $("#setExportDir").value.trim(); d.default_height = +$("#setHeight").value;
 d.delete_prev_lq = $("#setDelLq").checked; d.delete_prev_hq = $("#setDelHq").checked;
 await api("/api/config", d); await loadConfig(); toast("기본설정을 저장했습니다", true);
@@ -570,6 +661,16 @@ function seekPause(t) {
 if (!state.ready) return;
 const p = $("#player"); state.previewEnd = null; p.pause(); p.currentTime = Math.max(0, t);
 }
+function scoreText(v) { return v > 0 ? ` · 점수 ${Math.floor(v / 1000)}` : ""; }
+function resultText(s) { return scoreText(s.score) + (s.grade ? ` · ${s.grade}` : "") + (s.plate ? ` · ${s.plate}` : ""); }
+function resBadge(s) {
+const parts = [s.score > 0 ? Math.floor(s.score / 1000) : "", s.grade || "", s.plate || ""].filter(Boolean);
+return parts.length ? `<span class="resbadge" title="점수(앞 세 자리) · 등급 · 플레이트">${esc(parts.join(" "))}</span>` : "";
+}
+function thumbErr(s, tag, kind) {
+const rid = s._rec || state.recId;
+return rid ? `if(!this.dataset.f){this.dataset.f=1;this.src='/api/records/${rid}/t/${tag}_${kind}.jpg'}else this.remove()` : "this.remove()";
+}
 function renderSegments() {
 const list = $("#segList"); list.innerHTML = "";
 $("#segCount").textContent = `${state.segments.filter((s) => s.checked).length}/${state.segments.length}` + (state.analyzing ? " · 찾는 중" : "");
@@ -581,8 +682,8 @@ row.className = "seg" + (s.checked ? "" : " off") + (s.id === state.activeId ? "
 row.style.setProperty("--c", segColor(i));
 const tag = s.thumb || s.id;
 const thumbs = s.manual ? `<span class="muted">수동</span>` :
-`<img src="/api/thumb/${state.vid}/${tag}_select.jpg" title="곡 선택 화면 (클릭: 이동)" data-seek="${s.song_start - 6}" onerror="this.remove()">
-<img src="/api/thumb/${state.vid}/${tag}_result.jpg" title="끝 화면 (클릭: 이동)" data-seek="${s.result_start + 1}" onerror="this.remove()">`;
+`<img src="/api/thumb/${state.vid}/${tag}_select.jpg" title="곡 선택 화면 (클릭: 이동)" data-seek="${s.song_start - 6}" onerror="${thumbErr(s, tag, "select")}">
+<img src="/api/thumb/${state.vid}/${tag}_result.jpg" title="끝 화면 (클릭: 이동)" data-seek="${s.result_start + 1}" onerror="${thumbErr(s, tag, "result")}">`;
 const low = s.title_conf < 70 ? "conf-low" : "";
 const cands = (s.ocr_candidates || []).slice(0, 8).map((c) => `<option value="${esc(c)}">`).join("");
 const kt = KIND_TAG[s.end_kind];
@@ -592,7 +693,7 @@ row.innerHTML = `
 <div>
 <div class="line"><input class="title ${low}" value="${esc(s.title)}" placeholder="곡 제목" list="cand_${s.id}"><datalist id="cand_${s.id}">${cands}</datalist></div>
 <div class="line"><input class="level" value="${esc(s.level)}" placeholder="레벨 (S18)">
-${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}
+${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}${resBadge(s)}
 <span class="meta">${s.manual ? "" : `신뢰도 ${s.title_conf}%${s.id_method === "jacket" ? " (곡 화면)" : s.id_method === "thumb" ? " (썸네일)" : s.id_method === "songdb" ? " (곡 목록)" : ""}${s.start_method === "sound" ? " · 시작 소리 기준" : ""}`}</span></div>
 ${timeLine("시작", "ts", s.song_start, s.orig_start)}
 ${timeLine("끝", "te", s.result_end, s.orig_end)}
@@ -601,7 +702,7 @@ ${timeLine("끝", "te", s.result_end, s.orig_end)}
 <button class="pvS" title="시작 부분만 6초" ${dis}>시작</button><button class="pvE" title="끝 부분만 6초" ${dis}>끝</button>
 <button class="del" title="삭제">✕ 삭제</button></div>
 </div>`;
-const edited = () => { s.edited = true; };
+const edited = () => { s.edited = true; autoSave(); };
 const upd = () => { edited(); row.querySelector(".dur").textContent = fmt(cutRange(s)[1] - cutRange(s)[0]); drawTimeline(); renderMini(); updateTimelineText(); };
 row.querySelector(".ck").onchange = (e) => { s.checked = e.target.checked; edited(); renderSegments(); };
 row.querySelector(".title").onchange = (e) => { s.title = e.target.value; s.title_conf = 100; e.target.classList.remove("conf-low"); edited(); renderMini(); updateTimelineText(); };
@@ -646,6 +747,48 @@ const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
 const p2 = (v) => String(v).padStart(2, "0");
 return long ? `${h}:${p2(m)}:${p2(s)}` : `${p2(m)}:${p2(s)}`;
 }
+const TLF_NAMES = { score: "점수", grade: "등급", plate: "플레이트" };
+const TLF_DEFAULT = { order: ["score", "grade", "plate"], on: { score: true, grade: true, plate: true }, seps: [" | ", " ", " "] };
+function tlfLoad() {
+try { const v = JSON.parse(localStorage.getItem("piu_tlfmt") || "null"); if (v && v.order && v.seps) return v; } catch (e) {}
+return JSON.parse(JSON.stringify(TLF_DEFAULT));
+}
+let TLF = tlfLoad();
+function tlfSave() { localStorage.setItem("piu_tlfmt", JSON.stringify(TLF)); }
+function tlfValue(s, k) {
+if (k === "score") return s.score > 0 ? String(Math.floor(s.score / 1000)) : "";
+return (s[k] || "").trim();
+}
+function tlfSuffix(s) {
+let out = "", j = 0;
+TLF.order.forEach((k) => { const v = TLF.on[k] ? tlfValue(s, k) : ""; if (v) { out += (TLF.seps[j] ?? " ") + v; j++; } });
+return out;
+}
+function tlfVis(t) { return esc(t).replace(/ /g, "<i>·</i>"); }
+function renderTlfmt() {
+const box = $("#tlFmtRows"); box.innerHTML = "";
+TLF.order.forEach((k, i) => {
+const row = document.createElement("div"); row.className = "tlfmt-row";
+row.innerHTML = `<input type="checkbox" ${TLF.on[k] ? "checked" : ""}><span class="nm">${TLF_NAMES[k]}</span>
+<label class="muted">앞 글자</label><input class="sep" maxlength="6" value="${esc(TLF.seps[i])}"><span class="vis">${tlfVis(TLF.seps[i])}</span>
+<button data-m="-1" ${i === 0 ? "disabled" : ""}>▲</button><button data-m="1" ${i === TLF.order.length - 1 ? "disabled" : ""}>▼</button>`;
+row.querySelector("input[type=checkbox]").onchange = (e) => { TLF.on[k] = e.target.checked; tlfChanged(); };
+const sep = row.querySelector("input.sep");
+sep.oninput = () => { TLF.seps[i] = sep.value.slice(0, 6); row.querySelector(".vis").innerHTML = tlfVis(TLF.seps[i]); tlfChanged(false); };
+row.querySelectorAll("button[data-m]").forEach((b) => b.onclick = () => {
+const j = i + Number(b.dataset.m); [TLF.order[i], TLF.order[j]] = [TLF.order[j], TLF.order[i]]; tlfChanged();
+});
+box.appendChild(row);
+});
+tlfPreview();
+}
+function tlfPreview() {
+const s = state.segments.find((x) => x.score || x.grade || x.plate) || { title: "곡명", level: "S21", score: 998399, grade: "SSS", plate: "MG" };
+$("#tlFmtPrev").textContent = `${(s.title || "곡명").trim()}${s.level ? " " + s.level : ""}${tlfSuffix(s)}`;
+}
+function tlfChanged(rerender = true) { tlfSave(); if (rerender) renderTlfmt(); else tlfPreview(); updateTimelineText(true); }
+$("#tlFmtReset").onclick = () => { TLF = JSON.parse(JSON.stringify(TLF_DEFAULT)); tlfChanged(); };
+renderTlfmt();
 function buildTimeline() {
 const segs = state.segments.slice().sort((a, b) => a.song_start - b.song_start);
 const long = (state.info?.duration || 0) >= 3600 || segs.some((s) => s.result_end >= 3600);
@@ -655,13 +798,13 @@ const times = segs.map((s) => Math.max(0, pad ? cutRange(s)[0] : s.song_start));
 if ($("#tlIntro").checked && segs.length && Math.floor(times[0]) > 0) lines.push(`${chapterTime(0, long)} ${$("#tlIntroText").value.trim() || "시작"}`);
 segs.forEach((s, i) => {
 const lv = $("#tlLevel").checked && s.level ? ` ${s.level}` : "";
-lines.push(`${chapterTime(times[i], long)} ${(s.title || "").trim() || "(제목 없음)"}${lv}`);
+lines.push(`${chapterTime(times[i], long)} ${(s.title || "").trim() || "(제목 없음)"}${lv}${tlfSuffix(s)}`);
 });
 return lines.join("\n");
 }
 function updateTimelineText(force) {
 if (state.tlDirty && !force) { $("#tlMsg").textContent = "직접 고친 내용 유지 중 · ↻ 다시 만들기로 갱신"; return; }
-$("#tlText").value = buildTimeline(); state.tlDirty = false; $("#tlMsg").textContent = "";
+$("#tlText").value = buildTimeline(); state.tlDirty = false; $("#tlMsg").textContent = ""; tlfPreview();
 }
 $("#tlText").oninput = () => { state.tlDirty = true; };
 ["#tlBasis", "#tlLevel", "#tlIntro", "#tlIntroText"].forEach((id) => $(id).addEventListener("change", () => updateTimelineText(true)));
