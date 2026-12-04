@@ -152,7 +152,11 @@ if (j.status === "need_roi" && !roiAsked && hooks.needRoi) { roiAsked = true; ho
 if (j.status !== "need_roi") roiAsked = false;
 if (j.status === "done") return j.result;
 if (j.status === "cancelled") { setProg(progEl, j.progress, "중지됨"); throw new Cancelled(j.message || "중지됨"); }
-if (j.status === "error") { setProg(progEl, 1, "오류: " + j.error); const e = new Error(j.error); if (j.ytdlp_suspect) e.ytdlp = true; throw e; }
+if (j.status === "error") {
+setProg(progEl, 1, "오류: " + j.error); const e = new Error(j.error); if (j.ytdlp_suspect) e.ytdlp = true;
+if (j.report_id) setTimeout(() => askReport({ id: j.report_id, message: j.error, stage: j.kind }), 400);
+throw e;
+}
 await new Promise((r) => setTimeout(r, 700));
 }
 }
@@ -621,6 +625,7 @@ f.insertAdjacentHTML("beforeend", `<label for="cfg_analyze_failed" title="곡을
 $("#setExportDir").value = c.config.export_dir || ""; $("#setExportDir").placeholder = c.export_dir;
 $("#setHeight").value = String(c.config.default_height || 1080);
 $("#setDelLq").checked = !!c.config.delete_prev_lq; $("#setDelHq").checked = !!c.config.delete_prev_hq;
+$("#setReport").value = c.config.report_mode === "off" ? "off" : "ask";
 $("#prevDelLq").checked = !!c.config.delete_prev_lq; $("#prevDelHq").checked = !!c.config.delete_prev_hq;
 $("#expDir").placeholder = c.config.export_dir || c.export_dir;
 const enc = $("#expEnc"); enc.innerHTML = `<option value="auto">자동 (${state.cfg.device === "gpu" ? c.encoders[0] : "libx264"})</option>` + c.encoders.map((e) => `<option>${e}</option>`).join("");
@@ -635,6 +640,7 @@ d.korean_ocr = $("#cfg_korean_ocr").checked;
 d.analyze_failed = $("#cfg_analyze_failed").checked;
 d.export_dir = $("#setExportDir").value.trim(); d.default_height = +$("#setHeight").value;
 d.delete_prev_lq = $("#setDelLq").checked; d.delete_prev_hq = $("#setDelHq").checked;
+d.report_mode = $("#setReport").value;
 await api("/api/config", d); await loadConfig(); toast("기본설정을 저장했습니다", true);
 };
 function cutRange(s) { return [s.song_start, s.result_end]; }
@@ -700,7 +706,8 @@ ${timeLine("끝", "te", s.result_end, s.orig_end)}
 <div class="line muted">길이 <span class="dur">${fmt(cutRange(s)[1] - cutRange(s)[0])}</span></div>
 <div class="line"><button class="pv primary" ${canPlay ? "" : "disabled title='다운로드가 끝나면 미리볼 수 있어요'"}>▶ 미리보기</button>
 <button class="pvS" title="시작 부분만 6초" ${dis}>시작</button><button class="pvE" title="끝 부분만 6초" ${dis}>끝</button>
-<button class="del" title="삭제">✕ 삭제</button></div>
+<button class="del" title="삭제">✕ 삭제</button>
+</div>
 </div>`;
 const edited = () => { s.edited = true; autoSave(); };
 const upd = () => { edited(); row.querySelector(".dur").textContent = fmt(cutRange(s)[1] - cutRange(s)[0]); drawTimeline(); renderMini(); updateTimelineText(); };
@@ -734,6 +741,7 @@ row.querySelector(".pvE").onclick = () => { const [, b2] = cutRange(s); preview(
 row.querySelector(".del").onclick = () => { state.segments = state.segments.filter((x) => x !== s); renderSegments(); };
 row.querySelectorAll("[data-seek]").forEach((img) => img.onclick = () => { if (state.ready) $("#player").currentTime = +img.dataset.seek; });
 list.appendChild(row);
+if (typeof SD !== "undefined" && SD.id === s.id) SD.adoptRow(row);
 });
 renderMini();
 updateStepper();
@@ -879,7 +887,8 @@ crf: +$("#expCrf").value, out_dir: $("#expDir").value.trim(), prefix: $("#expPre
 state.jobs.ex = job; $("#exStop").classList.remove("hidden");
 const outs = await waitJob(job, $("#exProg"));
 $("#exList").innerHTML = outs.map((o) => `<li>${esc(o)}</li>`).join("");
-status(`${outs.length}개 파일 저장 완료`); toast(`${outs.length}개 파일 저장 완료`, true);
+const nThumb = typeof exportThumbs === "function" ? await exportThumbs(segs).catch(() => 0) : 0;
+status(`${outs.length}개 파일 저장 완료` + (nThumb ? ` · 썸네일 ${nThumb}장` : "")); toast(`${outs.length}개 파일 저장 완료` + (nThumb ? ` · 썸네일 ${nThumb}장` : ""), true);
 } catch (e) {
 if (e instanceof Cancelled) { status("내보내기를 중지했습니다 (만들던 파일은 지웠습니다)"); toast("내보내기를 중지했습니다"); }
 else failMsg(e);
@@ -902,6 +911,69 @@ $("#expMode").onchange = () => { const copy = $("#expMode").value === "copy"; $(
 window.addEventListener("beforeunload", (e) => { if (state.analyzing || state.jobs.dlRunning) { e.preventDefault(); e.returnValue = ""; } });
 goStep(1);
 loadConfig().catch((e) => status(e.message, true));
+const RP = { queue: [], cur: null };
+const STAGE_NAME = { download: "다운로드", analyze: "분석", export: "내보내기", update: "업데이트", ytdlp: "yt-dlp 받기", startup: "지난 실행", manual: "직접 보고" };
+function askReport(r) {
+if (RP.queue.some((x) => x.id === r.id) || (RP.cur && RP.cur.id === r.id)) return;
+RP.queue.push(r); if (!RP.cur) nextReport();
+}
+function nextReport() {
+RP.cur = RP.queue.shift() || null;
+if (!RP.cur) { $("#reportModal").classList.add("hidden"); return; }
+const manual = RP.cur.manual;
+$("#rpTitle").textContent = RP.cur.log ? "지난 기록 보내기" : manual ? "문제 보고하기" : RP.cur.stage === "startup" ? "지난번에 프로그램이 갑자기 꺼졌어요" : `${STAGE_NAME[RP.cur.stage] || "작업"} 중 오류가 났어요`;
+$("#rpDesc").textContent = RP.cur.log ? `${RP.cur.summary} — 이 실행 기록을 개발자에게 보내요. 어떤 일이 있었는지 적어 주세요.` : manual ? "곡을 잘못 찾았거나 점수·제목을 틀리게 읽은 것처럼 고쳐야 할 점을 적어 주세요. 개발자에게 바로 전달돼요."
+: "개발자에게 오류 보고를 보내면 원인을 찾아 고치는 데 도움이 돼요. 보낼까요?";
+$("#rpMsg").textContent = manual || RP.cur.log ? "" : (RP.cur.message || "").slice(0, 600);
+$("#rpMsg").classList.toggle("hidden", manual || !!RP.cur.log);
+$("#rpLogLbl").classList.toggle("hidden", !manual);
+$("#rpNote").value = ""; $("#rpNote").placeholder = manual ? "예) 2번째 곡 제목이 '시'로 나와요. 실제로는 ○○이에요." : "어떤 상황이었는지 적어 주시면 고치는 데 도움이 돼요 (선택)";
+$("#rpSend").disabled = false;
+$("#reportModal").classList.remove("hidden");
+}
+$("#rpSend").onclick = async () => {
+const r = RP.cur; if (!r) return;
+$("#rpSend").disabled = true;
+try {
+const res = r.log
+? await api("/api/logs/send", { id: r.log, note: $("#rpNote").value })
+: r.manual
+? await api("/api/report/manual", { note: $("#rpNote").value, include_log: $("#rpLog").checked, context: r.context || "" })
+: await api("/api/report/send", { id: r.id, note: $("#rpNote").value });
+toast(res.ok ? "보냈어요. 고마워요!" : res.queued ? "지금은 보낼 수 없어 저장해 뒀어요. 다음에 켤 때 다시 보내요" : "보내지 못했어요", res.ok || res.queued);
+} catch (e) { $("#rpSend").disabled = false; return failMsg(e); }
+nextReport(); refreshReportQueued(); loadLogs();
+};
+$("#rpSkip").onclick = async () => { const r = RP.cur; if (r && !r.manual && !r.log) await api("/api/report/discard", { id: r.id }).catch(() => 0); nextReport(); };
+$("#reportBtn").onclick = () => {
+const ctx = [state.name ? `영상: ${state.name}` : "", state.src?.url ? `주소: ${state.src.url}` : "", state.segments.length ? `${state.segments.length}곡` : ""].filter(Boolean).join(" · ");
+askReport({ id: "manual-" + Date.now(), manual: true, stage: "manual", context: ctx });
+};
+async function refreshReportQueued() {
+const p = await api("/api/report/pending").catch(() => null); if (!p) return;
+$("#reportQueued").textContent = p.queued ? `보내지 못해 저장된 보고 ${p.queued}개 (켤 때 다시 보내요)` : "";
+return p;
+}
+async function loadLogs() {
+const list = await api("/api/logs").catch(() => []);
+const box = $("#logList");
+box.innerHTML = list.length ? "" : `<span class="muted">기록이 없어요</span>`;
+const p2 = (v) => String(v).padStart(2, "0");
+list.forEach((l) => {
+const d = new Date((l.start || 0) * 1000);
+const el = document.createElement("div"); el.className = "logrow" + (l.bad ? " bad" : "");
+el.innerHTML = `<span class="dot"></span><div class="info"><b>${esc(l.summary)}</b>
+<span class="muted">${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())} · v${esc(l.version || "")}
+${l.status === "crash" ? " · 강제 종료" : l.bad ? " · 오류" : ""}${l.sent ? " · 보냄" : ""}</span></div>
+<button data-a="send">보내기</button><button data-a="view">보기</button><button data-a="del">지우기</button>`;
+el.querySelector('[data-a="send"]').onclick = () => askReport({ id: "log-" + l.id, log: l.id, summary: l.summary });
+el.querySelector('[data-a="view"]').onclick = () => window.open(`/api/logs/${l.id}`, "_blank");
+el.querySelector('[data-a="del"]').onclick = async () => { await api("/api/logs/delete", { id: l.id }); loadLogs(); };
+box.appendChild(el);
+});
+}
+document.querySelector('.mtab[data-step="4"]').addEventListener("click", () => { loadLogs(); refreshReportQueued(); });
+setTimeout(async () => { const p = await refreshReportQueued(); for (const r of p?.pending || []) askReport(r); }, 2500);
 async function checkUpdate(manual) {
 const info = $("#updInfo");
 if (manual) { $("#updCheckBtn").disabled = true; info.textContent = "확인 중…"; }

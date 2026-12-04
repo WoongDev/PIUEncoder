@@ -35,6 +35,20 @@
 </div>
 </div>
 </div>
+<div id="reportModal" class="modal hidden">
+<div class="modal-box">
+<h3 id="rpTitle">오류 보고를 보낼까요?</h3>
+<p id="rpDesc" class="muted"></p>
+<pre id="rpMsg" class="rpmsg"></pre>
+<textarea id="rpNote" rows="3" placeholder="어떤 상황이었는지 적어 주시면 고치는 데 도움이 돼요 (선택)"></textarea>
+<label class="chk" id="rpLogLbl"><input type="checkbox" id="rpLog" checked> 최근 기록(로그)도 같이 보내기</label>
+<p class="hint">사용자 이름·이메일 같은 개인정보는 지우고 보내요. 영상이나 파일은 보내지 않아요.</p>
+<div class="row modal-btns">
+<button id="rpSend" class="primary">보내기</button>
+<button id="rpSkip">보내지 않기</button>
+</div>
+</div>
+</div>
 <div id="presetModal" class="modal hidden">
 <div class="modal-box">
 <h3 id="presetTitle">이 영역을 프리셋으로 저장할까요?</h3>
@@ -266,6 +280,17 @@
 <label class="chk"><input type="checkbox" id="setDelLq"> 새 작업을 시작하면 이전 작업의 분석용 360p 영상 지우기 (기본)</label><br>
 <label class="chk"><input type="checkbox" id="setDelHq"> 새 작업을 시작하면 이전 작업의 원본 화질 영상 파일도 지우기 (기본)</label>
 <p class="hint">PC에서 직접 연 영상 파일은 어떤 경우에도 지우지 않습니다.</p>
+<h3 class="sub">오류 보고</h3>
+<div class="row">
+<label>오류가 나면 <select id="setReport"><option value="ask">보낼지 물어보기 (기본)</option><option value="off">보내지 않기</option></select></label>
+<button id="reportBtn">문제 보고하기…</button>
+<span id="reportQueued" class="muted"></span>
+</div>
+<p class="hint">작업이 오류로 멈추거나 프로그램이 갑자기 꺼졌을 때, 보낼지 물어본 뒤 개발자에게 오류 내용과 최근 기록을 보내요.
+사용자 이름·이메일 같은 개인정보는 지우고 보내며, 영상이나 파일은 보내지 않아요. 직접 중지했거나 인터넷이 끊긴 경우는 묻지 않고, 같은 오류는 하루에 한 번만 물어요.
+곡을 잘못 찾았거나 점수를 틀리게 읽은 것처럼 오류가 아닌 문제는 <b>문제 보고하기</b>로 짧은 설명과 함께 보내 주세요.</p>
+<h3 class="sub">지난 기록 <span class="muted">(켤 때마다 하나 · 정상 종료는 최근 5개, 오류·강제 종료는 보냈거나 7일이 지나면 지워요)</span></h3>
+<div id="logList" class="loglist"><span class="muted">기록이 없어요</span></div>
 <div class="row end"><button id="saveCfgBtn" class="primary">설정 저장</button></div>
 </div>
 </div>

@@ -1,7 +1,14 @@
 {
- "version": "1.2.3",
- "date": "2026-12-04",
+ "version": "1.2.4",
+ "date": "2026-12-05",
  "notes": {
+  "1.2.4": [
+   "오류 보고: 다운로드·분석·내보내기·업데이트가 오류로 멈추거나 프로그램이 갑자기 꺼지면, 개발자에게 오류 보고를 보낼지 물어봐요. 사용자 이름·이메일 같은 개인정보는 지우고 보내요",
+   "기본설정에 '오류 보고'(보낼지 묻기 / 보내지 않기)와 '문제 보고하기' 버튼이 생겼어요. 곡을 잘못 찾았거나 점수를 틀리게 읽은 것처럼 오류가 아닌 문제도 짧은 설명과 함께 보낼 수 있어요",
+   "기본설정에 '지난 기록'이 생겼어요. 켤 때마다 기록이 하나씩 남고, 한 줄 요약(예: 금혼식 영상 · 분석 12곡 · 내보내기 3개)으로 보여요. 오류·강제 종료 기록은 빨갛게 표시되고, 설명을 붙여 보낼 수 있어요",
+   "기록 정리: 정상 종료 기록은 최근 5개만, 오류·강제 종료 기록은 보냈거나 7일이 지나면 지워요",
+   "곡 썸네일 지문을 762곡 전부로 늘려 곡을 더 많이 알아봐요"
+  ],
   "1.2.3": [
    "휴대폰 앱과 버전 번호를 맞췄어요 (PC 기능 변경 없음)"
   ],
@@ -61,8 +68,8 @@
  },
  "files": {
   "PIUEncoder.exe": {
-   "size": 11528720,
-   "sha256": "bf244964f5285f11805b387fd099f0fbbe873337765cbe1d8be425b0ca5d1120"
+   "size": 11528994,
+   "sha256": "48a03d99527ac321c308b5416000b2cf47a39c24883ad62a415d9a28b6fc8444"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -4077,8 +4084,8 @@
    "sha256": "8283d374c4b5fc145db5ce00b26da52be2c832f26f36464b97c2170a856d327a"
   },
   "_internal/data/ref/song_db.json": {
-   "size": 339858,
-   "sha256": "65a8ea7bd4bbe8a4e6ba25174380e7878be0bc513b168f8c4eb034df980af423"
+   "size": 421198,
+   "sha256": "917e0184593b7f97c4ea87daa7310ed7f3d03655f889a50b670f15b876387934"
   },
   "_internal/data/ref/sound/result_sound.wav": {
    "size": 980354,
@@ -4353,8 +4360,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 4192256,
-   "sha256": "dd769e2eb655c9ab42cf57bcdcf42c65ec5b6551a84dec6c287c96bdb180986c"
+   "size": 4847616,
+   "sha256": "d1f4aaac1112f5b271fb0da324572ae4ad8ba1273fb7d4bc33c811b85d8f2811"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
@@ -4601,16 +4608,16 @@
    "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
   },
   "_internal/web/app.js": {
-   "size": 59061,
-   "sha256": "a2e8f355282897e29196689a4d0b7be096e147eda2d0c9d737b1b10070eee965"
+   "size": 64247,
+   "sha256": "241f22464871e7beb6fd342b2a31b01eaa1eb9307b266a44a0c928201576d1ce"
   },
   "_internal/web/index.html": {
-   "size": 14924,
-   "sha256": "03f857a9d95cdab7e1012a539abbc4b058e19d188d8a3a8fd820735fe05dbed6"
+   "size": 16871,
+   "sha256": "57ad0d52970e8c2fb7c6866d7dd0d3da3f1b0d03a1418f15f77b6aa6c08ba9a4"
   },
   "_internal/web/style.css": {
-   "size": 13759,
-   "sha256": "f0c430632e0175fd3431d43313995f7de395968be7fdad8d172887538eb571b0"
+   "size": 20956,
+   "sha256": "659e42a9b0ce996f6c60d55e226c115c705d6ae0bb22937f5bfbc26f2443bd0c"
   },
   "_internal/websockets-17.4.dist-info/INSTALLER": {
    "size": 4,
