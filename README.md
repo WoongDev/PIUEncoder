@@ -10,7 +10,16 @@
 
 > 화면은 실제 프로그램 화면입니다. 분홍 번호(①②③…)는 본문의 설명 번호와 같습니다.
 
-**휴대폰(안드로이드)** 은 바로 아래 [📱 안드로이드 앱](#-안드로이드-앱-휴대폰), **Windows PC** 는 [⬇ PC 프로그램 받기](#-pc-프로그램-받기-windows)부터 보세요.
+## ⬇ [최신 버전 받기](https://github.com/WoongDev/PIUEncoder/releases/latest)
+
+위 링크를 누르면 최신 버전 페이지가 열립니다. 아래 **Assets**에서 필요한 파일 **하나만** 받으세요.
+
+| 쓰는 곳 | 받을 파일 |
+|---|---|
+| Windows PC | `PIUEncoder-PC-x.y.z.zip` → [PC 프로그램 받기](#-pc-프로그램-받기-windows) |
+| 안드로이드 휴대폰 | `PIUEncoder-x.y.z.apk` → [📱 안드로이드 앱](#-안드로이드-앱-휴대폰) |
+
+> 이 페이지 위쪽의 `<> Code` → `Download ZIP`은 쓰지 마세요. 설명서·휴대폰 앱까지 전부 받아져서 필요 없이 큽니다.
 
 ## 📱 안드로이드 앱 (휴대폰)
 
@@ -18,7 +27,7 @@ PC판과 같은 방식으로 휴대폰 안에서 분석하고 자릅니다. 서�
 
 ### 설치·업데이트
 
-- 이 저장소의 [`APK`](APK) 폴더에서 가장 높은 버전의 `PIUEncoder-x.y.z.apk`를 휴대폰으로 받아 엽니다. 처음 한 번은 "이 출처 허용"을 켜야 합니다.
+- 휴대폰으로 [최신 버전 페이지](https://github.com/WoongDev/PIUEncoder/releases/latest)를 열고 **Assets**의 `PIUEncoder-x.y.z.apk`를 눌러 받은 뒤 엽니다. 처음 한 번은 "이 출처 허용"을 켜야 합니다.
 - 안드로이드 8.0 이상, 64비트(arm64) 휴대폰에서 돌아갑니다.
 - 설치한 뒤에는 앱을 켤 때 새 버전을 자동으로 확인합니다. 업데이트한 뒤 처음 켜면 바뀐 점을 한 번 보여 줍니다. 새 버전이 있으면 바뀐 점(`APK/changelog.json`)을 보여 주고 **받고 설치**로 바로 올릴 수 있습니다. 기본설정 → 버전 줄의 **업데이트 확인**으로 직접 확인할 수도 있습니다.
 - 업데이트해도 설정·영역 프리셋은 그대로 남습니다.
@@ -159,25 +168,19 @@ PC판과 같은 방식으로 휴대폰 안에서 분석하고 자릅니다. 서�
 
 GitHub를 몰라도 괜찮습니다. 아래 순서대로 따라 하세요.
 
+**1. [최신 버전 페이지](https://github.com/WoongDev/PIUEncoder/releases/latest)를 엽니다.**
 
-**1. 이 페이지 위쪽의 초록색 `<> Code` 버튼을 누릅니다.**
+**2. 아래쪽 Assets에서 `PIUEncoder-PC-x.y.z.zip`을 누릅니다.** PC 프로그램만 들어 있는 zip 파일 하나(약 180MB)가 받아집니다.
 
-![Code 버튼](images/dl_1_code.png)
-
-**2. 펼쳐진 메뉴 맨 아래의 `Download ZIP`을 누릅니다.** 약 180MB 파일 하나가 받아집니다.
-
-![Download ZIP](images/dl_2_zip.png)
-
-**3. 받은 `PIUEncoder-main.zip`을 오른쪽 클릭 → `압축 풀기`(또는 `모두 압축 풀기`) 합니다.**
+**3. 받은 zip을 오른쪽 클릭 → `압축 풀기`(또는 `모두 압축 풀기`) 합니다.**
 D 드라이브 같은, 원하는 곳에 풀어 두면 됩니다.
 
-**4. 풀린 폴더 안의 `PIUEncoder` 폴더를 열고 `PIUEncoder.exe`를 더블클릭합니다.**
+**4. 풀린 `PIUEncoder` 폴더를 열고 `PIUEncoder.exe`를 더블클릭합니다.**
 
 ```
-PIUEncoder-main\
-└─ PIUEncoder\
-   ├─ PIUEncoder.exe   ← 이것을 실행
-   └─ _internal\       (프로그램 부품. 지우거나 옮기지 마세요)
+PIUEncoder\
+├─ PIUEncoder.exe   ← 이것을 실행
+└─ _internal\       (프로그램 부품. 지우거나 옮기지 마세요)
 ```
 
 > 처음 실행할 때 파란 창으로 "Windows의 PC 보호" 경고가 나오면 **추가 정보 → 실행**을 누르세요.
