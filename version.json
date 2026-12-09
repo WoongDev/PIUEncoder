@@ -1,7 +1,16 @@
 {
- "version": "1.2.5",
+ "version": "1.2.6",
  "date": "2026-12-09",
  "notes": {
+  "1.2.6": [
+   "유튜브를 받으면서 분석할 때도 곡 시작 소리를 찾아 그 곡 썸네일로 제목을 맞춰요. 확실하지 않은 제목은 '(제목 확인 중)'으로 보여요",
+   "게임 화면에 '인피니트 에너지 -Overdoze-'처럼 한글과 영문이 섞여 나오는 제목도 곡 목록과 맞춰요",
+   "곡 썸네일 지문을 게임 화면에 나오는 그림으로 41곡 바꾸거나 더했어요",
+   "목록에 없는 신곡을 비슷한 이름의 다른 곡으로 바꾸던 문제를 고쳤어요",
+   "분석을 멈추면 받던 영상도 같이 멈춰요",
+   "종료 확인 창이 눌리지 않던 문제를 고쳤어요",
+   "업데이트 뒤에도 예전 화면이 보이던 문제를 고쳤어요"
+  ],
   "1.2.5": [
    "유튜브를 받으면서 분석할 때 중간에 보이는 곡 목록도 곡 썸네일과 곡 목록으로 제목을 바로 맞춰요. 예전에는 다 받을 때까지 'ST-5', 'SSMG'처럼 잘못 읽은 글자가 보였어요",
    "휴대폰 앱과 버전 번호를 맞췄어요"
@@ -72,8 +81,8 @@
  },
  "files": {
   "PIUEncoder.exe": {
-   "size": 11528994,
-   "sha256": "6450c75215f79753320c198651a61bf42e7507cb19e3ed175fd891e3da8f0d7c"
+   "size": 11529242,
+   "sha256": "c4fcfd1a891bd3657c1a7bff67d6d0c65536d7b03d21d475c85e5a786beda358"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -4088,8 +4097,8 @@
    "sha256": "8283d374c4b5fc145db5ce00b26da52be2c832f26f36464b97c2170a856d327a"
   },
   "_internal/data/ref/song_db.json": {
-   "size": 421198,
-   "sha256": "917e0184593b7f97c4ea87daa7310ed7f3d03655f889a50b670f15b876387934"
+   "size": 431122,
+   "sha256": "cc45a2e33aef54d9d92d06afc33c96ba8762944c76f0c70cb56ec6f49e018b25"
   },
   "_internal/data/ref/sound/result_sound.wav": {
    "size": 980354,
@@ -4364,8 +4373,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 4859904,
-   "sha256": "fb611147f7bf0f283dec284d28b243b1b59dca3418f3961ab591df52dfaa21bb"
+   "size": 4919296,
+   "sha256": "7e6735fc03494ef37720d405452a479c4ce8217ec7f29e586af30c6f87fcf80c"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
@@ -4612,16 +4621,16 @@
    "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
   },
   "_internal/web/app.js": {
-   "size": 64247,
-   "sha256": "241f22464871e7beb6fd342b2a31b01eaa1eb9307b266a44a0c928201576d1ce"
+   "size": 64487,
+   "sha256": "36cd81a8d95f2ff0abcd41bb5364f416022cb2759406ce72fbd8a9a7c47adbee"
   },
   "_internal/web/index.html": {
    "size": 16871,
    "sha256": "57ad0d52970e8c2fb7c6866d7dd0d3da3f1b0d03a1418f15f77b6aa6c08ba9a4"
   },
   "_internal/web/style.css": {
-   "size": 20956,
-   "sha256": "659e42a9b0ce996f6c60d55e226c115c705d6ae0bb22937f5bfbc26f2443bd0c"
+   "size": 21010,
+   "sha256": "29cf4279927c37cf2e8094550846025ee1cd59812f8aa4058372ccc0236113f9"
   },
   "_internal/websockets-17.4.dist-info/INSTALLER": {
    "size": 4,

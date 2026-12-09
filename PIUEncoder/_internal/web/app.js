@@ -358,7 +358,7 @@ goStep(2);
 runAnalysisJob(job, false);
 } catch (e) { failMsg(e); }
 }
-$("#anStop").onclick = () => cancelJobs([state.jobs.an], "분석을 중지할까요?\n지금까지 찾은 곡을 남기려면 '중지하고 저장'을 누르세요.");
+$("#anStop").onclick = () => cancelJobs([state.jobs.an], "분석을 중지할까요?" + (state.jobs.dlRunning ? "\n같이 받던 영상 다운로드도 멈춰요." : "") + "\n지금까지 찾은 곡을 남기려면 '중지하고 저장'을 누르세요.");
 $("#anStopSave").onclick = async () => {
 if (!confirm("분석을 멈추고 지금까지 찾은 곡을 지난 작업에 저장할까요?\n나중에 지난 작업에서 열어 이어서 분석할 수 있어요.")) return;
 const jid = state.jobs.an;
@@ -651,7 +651,7 @@ state.segments.forEach((s, i) => {
 const li = document.createElement("li");
 const kt = KIND_TAG[s.end_kind];
 li.innerHTML = `<i class="bar" style="background:${s.checked ? segColor(i) : "#3a3f4d"}"></i><span class="t">${fmt(s.song_start)}</span>
-<span>${esc(s.title || "(제목 없음)")} <span class="muted">${esc(s.level || "")}</span></span>${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}`;
+<span>${esc(s.title || "(제목 없음)")} <span class="muted">${esc(s.level || "")}</span></span>${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}${s.interim ? `<span class="tag interim" title="받는 중에 먼저 읽은 제목이에요. 분석이 끝나면 다시 정해요">임시</span>` : ""}`;
 li.onclick = () => { if (state.ready) { state.previewEnd = null; $("#player").currentTime = Math.max(0, s.song_start - 2); } };
 ol.appendChild(li);
 });
