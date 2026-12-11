@@ -28,6 +28,7 @@
 <h3>새 버전이 있어요: <span id="updLatest"></span></h3>
 <p>지금 버전 <b id="updCurrent"></b> · 바뀐 점을 확인하고 업데이트할지 골라 주세요. 업데이트하면 바뀐 파일만 받고 프로그램이 다시 시작됩니다.</p>
 <div id="updNotes" class="updnotes"></div>
+<p class="hint">업데이트한 뒤에도 이 창이 계속 뜨면 <a href="#" id="updSite">사이트</a>에서 새 버전을 받아 PIUEncoder 폴더에 덮어써 주세요 (설정·작업 기록은 그대로).</p>
 <div class="progress hidden" id="updProg"><div class="bar"></div><span></span></div>
 <div class="row modal-btns">
 <button id="updGo" class="primary">지금 업데이트</button>
@@ -272,10 +273,9 @@
 <label class="chk"><input type="radio" name="dev" value="cpu"> CPU</label>
 </div>
 <div id="devInfo" class="hint"></div>
-<h3 class="sub">감지</h3>
-<div id="cfgForm" class="cfg"></div>
-<p class="hint">실패한 곡도 분석하기: 곡을 시작하고 38초 안에 실패하거나 그만둔 곡도 '실패' 표시를 붙여 목록에 넣어요 (체크는 꺼져 있어 고를 때만 내보내요).</p>
-<p class="hint">곡 길이(30초~6분 50초)와 그 밖의 값은 실제 영상 분석 결과로 맞춰 업데이트로 배포합니다.</p>
+<h3 class="sub">분석</h3>
+<label class="chk"><input type="checkbox" id="cfg_analyze_failed"> 실패한 곡도 분석하기</label>
+<p class="hint">곡을 시작하고 38초 안에 실패하거나 그만둔 곡도 '실패' 표시를 붙여 목록에 넣어요 (체크는 꺼져 있어 고를 때만 내보내요).</p>
 <h3 class="sub">작업 정리</h3>
 <label class="chk"><input type="checkbox" id="setDelLq"> 새 작업을 시작하면 이전 작업의 분석용 360p 영상 지우기 (기본)</label><br>
 <label class="chk"><input type="checkbox" id="setDelHq"> 새 작업을 시작하면 이전 작업의 원본 화질 영상 파일도 지우기 (기본)</label>

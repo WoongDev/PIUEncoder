@@ -585,9 +585,6 @@ if (!state.ready) return toast("다운로드가 끝난 뒤에 영역을 고쳐 �
 goStep(2);
 openRoiEditor({ roi: state.roi, t: state.roiFrameT || (state.info?.duration || 0) * 0.3 });
 };
-const CFG_LABELS = {
-ocr_width: "OCR 해상도(가로)", cut_min_score: "장면 전환 최소 강도", result_min_keywords: "리절트 키워드 최소 개수",
-};
 function showDevices() {
 const d = state.devices, gpuOk = d.gpu_ok;
 const gpuRadio = document.querySelector('input[name=dev][value=gpu]');
@@ -616,12 +613,7 @@ toast(r.value === "gpu" ? "GPU 우선으로 분석합니다" : "CPU로만 분석
 async function loadConfig() {
 const c = await api("/api/config");
 state.cfg = c.config; state.encoders = c.encoders; state.devices = c.devices;
-const f = $("#cfgForm"); f.innerHTML = "";
-for (const [k, label] of Object.entries(CFG_LABELS)) {
-f.insertAdjacentHTML("beforeend", `<label for="cfg_${k}">${label}</label><input id="cfg_${k}" type="number" step="any" value="${c.config[k]}">`);
-}
-f.insertAdjacentHTML("beforeend", `<label for="cfg_korean_ocr">한글 제목 인식</label><input id="cfg_korean_ocr" type="checkbox" ${c.config.korean_ocr ? "checked" : ""}>`);
-f.insertAdjacentHTML("beforeend", `<label for="cfg_analyze_failed" title="곡을 시작하고 38초 안에 실패하거나 그만둔 곡도 '실패' 표시를 붙여 목록에 넣어요. 체크는 꺼진 채로 들어가요">실패한 곡도 분석하기</label><input id="cfg_analyze_failed" type="checkbox" ${c.config.analyze_failed !== false ? "checked" : ""}>`);
+$("#cfg_analyze_failed").checked = c.config.analyze_failed !== false;
 $("#setExportDir").value = c.config.export_dir || ""; $("#setExportDir").placeholder = c.export_dir;
 $("#setHeight").value = String(c.config.default_height || 1080);
 $("#setDelLq").checked = !!c.config.delete_prev_lq; $("#setDelHq").checked = !!c.config.delete_prev_hq;
@@ -635,8 +627,7 @@ refreshYtdlp(false);
 showDevices();
 }
 $("#saveCfgBtn").onclick = async () => {
-const d = {}; for (const k of Object.keys(CFG_LABELS)) d[k] = +$(`#cfg_${k}`).value;
-d.korean_ocr = $("#cfg_korean_ocr").checked;
+const d = {};
 d.analyze_failed = $("#cfg_analyze_failed").checked;
 d.export_dir = $("#setExportDir").value.trim(); d.default_height = +$("#setHeight").value;
 d.delete_prev_lq = $("#setDelLq").checked; d.delete_prev_hq = $("#setDelHq").checked;
@@ -981,6 +972,14 @@ try {
 const r = await api("/api/update/check");
 if (r.error) { info.textContent = `확인하지 못했습니다 (${r.error})`; if (manual) toast("업데이트 정보를 가져오지 못했습니다"); return; }
 info.textContent = r.latest ? `최신 버전 ${r.latest}${r.date ? " (" + r.date + ")" : ""} · ${r.source}에서 확인` : "";
+if (r.failed) {
+api("/api/update/failed_seen", {}).catch(() => 0);
+if (confirm(`업데이트(${r.failed})가 적용되지 않았어요. 지금 버전은 ${r.current}이에요.\n\n`
++ "사이트에서 새 버전을 받아 PIUEncoder 폴더에 덮어쓰면 돼요 (설정·작업 기록은 그대로).\n지금 다운로드 페이지를 열까요?")) {
+api("/api/open_site", {}).catch(() => 0);
+}
+return;
+}
 if (r.update) showUpdate(r);
 else if (manual) toast(r.dev ? "개발용 실행에서는 업데이트하지 않습니다" : "최신 버전을 쓰고 있어요", true);
 } catch (e) { info.textContent = "확인하지 못했습니다: " + e.message; }
@@ -994,6 +993,7 @@ $("#updProg").classList.add("hidden"); $("#updGo").disabled = false; $("#updLate
 $("#updModal").classList.remove("hidden");
 }
 $("#updLater").onclick = () => $("#updModal").classList.add("hidden");
+$("#updSite").onclick = (e) => { e.preventDefault(); api("/api/open_site", {}).catch(() => 0); };
 $("#updCheckBtn").onclick = () => checkUpdate(true);
 $("#updGo").onclick = async () => {
 $("#updGo").disabled = true; $("#updLater").disabled = true;
