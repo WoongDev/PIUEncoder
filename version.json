@@ -1,7 +1,13 @@
 {
- "version": "1.2.6",
- "date": "2026-12-09",
+ "version": "1.2.7",
+ "date": "2026-12-12",
  "notes": {
+  "1.2.7": [
+   "리절트 화면에서 점수·레벨·등급·플레이트를 정해진 자리에서 읽어요. 화면을 조금 다르게 잡은 영상도 가운데 판정 글자로 위치를 맞춰요. 점수 숫자를 거꾸로 읽던 문제도 고쳤어요",
+   "곡 시작점을 고를 때도 그 곡 썸네일이 나오는 시작 소리만 써요. 엉뚱한 소리에 맞춰 시작이 몇십 초 어긋나던 문제를 고쳤어요",
+   "받는 중에 와이파이·유선 등 네트워크가 바뀌거나 잠깐 끊겨도 영상 주소를 새로 받아 이어서 받아요",
+   "방송 직후 영상에서 뒤쪽 곡 구간이 어긋나지 않게 실제 조각 시각을 확인해요"
+  ],
   "1.2.6": [
    "유튜브를 받으면서 분석할 때도 곡 시작 소리를 찾아 그 곡 썸네일로 제목을 맞춰요. 확실하지 않은 제목은 '(제목 확인 중)'으로 보여요",
    "게임 화면에 '인피니트 에너지 -Overdoze-'처럼 한글과 영문이 섞여 나오는 제목도 곡 목록과 맞춰요",
@@ -82,7 +88,7 @@
  "files": {
   "PIUEncoder.exe": {
    "size": 11529242,
-   "sha256": "c4fcfd1a891bd3657c1a7bff67d6d0c65536d7b03d21d475c85e5a786beda358"
+   "sha256": "818cf010e83e58e4f2535314668b463a677fb1e74a3910adafe6e8a8c5f77dae"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -4092,6 +4098,10 @@
    "size": 1839628,
    "sha256": "bbcff8fffc61da65ba8957e7a937d93c7fd3e441cbbd82b2e12ab1863ad90f87"
   },
+  "_internal/data/ref/result_anchor.png": {
+   "size": 32996,
+   "sha256": "476eb0b57dd46c93e1573344e683d5e15b77fcd2b8001e2e5858bbac76420eab"
+  },
   "_internal/data/ref/result_background.png": {
    "size": 1720718,
    "sha256": "8283d374c4b5fc145db5ce00b26da52be2c832f26f36464b97c2170a856d327a"
@@ -4373,8 +4383,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 4919296,
-   "sha256": "7e6735fc03494ef37720d405452a479c4ce8217ec7f29e586af30c6f87fcf80c"
+   "size": 5166080,
+   "sha256": "dfc415e90158f21452077862eb35a612e6d6d1c902deb4938123db467ee25800"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
