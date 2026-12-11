@@ -98,7 +98,7 @@
  "files": {
   "PIUEncoder.exe": {
    "size": 11529713,
-   "sha256": "91b66e67e43eb6d5a81dd6e2d4a467594f1160b53a8aa18ccec729736aead7d6"
+   "sha256": "3d548e4f72edc200896710347f0b3c784c69aeaccd4a51fb5d8d09c370cc1af4"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -4393,8 +4393,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 5228032,
-   "sha256": "cabf97bda339354b543a18db39fdd54725e9f26004db749ade897af53d4729b2"
+   "size": 5229056,
+   "sha256": "66fa299dd960e26e8b354eef1597f67461f4ea898f0652c06e4a2119e4899a58"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
@@ -4641,8 +4641,8 @@
    "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
   },
   "_internal/web/app.js": {
-   "size": 63988,
-   "sha256": "b20b61e77a6688a4e6f9caeb880a2f1375cff15604a1413a7ede3502550805bf"
+   "size": 63991,
+   "sha256": "3845659e4b19580aa0e761b2649a0e50ead5c7b55bdbea8f39598bdddc046a64"
   },
   "_internal/web/index.html": {
    "size": 16983,

@@ -205,7 +205,7 @@ state.jobs.dl = r.job; state.jobs.an = r.analysis_job; state.jobs.dlRunning = tr
 $("#dlStop").classList.remove("hidden");
 openVideo({ vid: r.vid, name: r.name, info: r.info, ready: false });
 state.src = src; state.recId = null; state.recStatus = null;
-status("받으면서 분석합니다. 자르기는 다운로드가 끝나면 열립니다.");
+status("분석용 영상을 받는 중이에요. 다 받으면 바로 분석을 시작해요.");
 runAnalysisJob(r.analysis_job, true);
 const v = await waitJob(r.job, $("#dlProg"));
 $("#dlStop").classList.add("hidden"); state.jobs.dlRunning = false;
