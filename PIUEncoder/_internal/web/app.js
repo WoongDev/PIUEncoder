@@ -955,11 +955,20 @@ const d = new Date((l.start || 0) * 1000);
 const el = document.createElement("div"); el.className = "logrow" + (l.bad ? " bad" : "");
 el.innerHTML = `<span class="dot"></span><div class="info"><b>${esc(l.summary)}</b>
 <span class="muted">${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())} · v${esc(l.version || "")}
-${l.status === "crash" ? " · 강제 종료" : l.bad ? " · 오류" : ""}${l.sent ? " · 보냄" : ""}</span></div>
-<button data-a="send">보내기</button><button data-a="view">보기</button><button data-a="del">지우기</button>`;
+${l.current ? " · 지금 실행 중" : l.status === "crash" ? " · 강제 종료" : l.bad ? " · 오류" : ""}${l.sent ? " · 보냄" : ""}</span></div>
+<button data-a="send">보내기</button><button data-a="copy">복사</button><button data-a="view">보기</button><button data-a="del">지우기</button>`;
 el.querySelector('[data-a="send"]').onclick = () => askReport({ id: "log-" + l.id, log: l.id, summary: l.summary });
+el.querySelector('[data-a="copy"]').onclick = async () => {
+try {
+const text = await (await fetch(`/api/logs/${l.id}`)).text();
+try { await navigator.clipboard.writeText(text); }
+catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+toast(`기록을 복사했어요 (${text.split("\n").length}줄)`, true);
+} catch (e) { failMsg(e); }
+};
 el.querySelector('[data-a="view"]').onclick = () => window.open(`/api/logs/${l.id}`, "_blank");
-el.querySelector('[data-a="del"]').onclick = async () => { await api("/api/logs/delete", { id: l.id }); loadLogs(); };
+if (l.current) el.querySelector('[data-a="del"]').remove();
+else el.querySelector('[data-a="del"]').onclick = async () => { await api("/api/logs/delete", { id: l.id }); loadLogs(); };
 box.appendChild(el);
 });
 }

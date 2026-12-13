@@ -1,7 +1,16 @@
 {
- "version": "1.2.10",
- "date": "2026-12-12",
+ "version": "1.2.11",
+ "date": "2026-12-13",
  "notes": {
+  "1.2.11": [
+   "분석이 훨씬 빨라졌어요 (3시간 48분 영상 기준 약 5분 40초 → 약 3분 20초). 영상 장면을 열어 둔 채 꺼내고, 썸네일로 곡을 알아본 곡은 제목 글자를 읽지 않아요",
+   "리절트 화면은 가운데 판정 글자 줄(지문)로 찾아요. 게임 영역을 조금 다르게 잡아도 리절트를 놓치지 않아요",
+   "레벨 숫자를 글자 인식 대신 공식 레벨 숫자 그림과 비교해서 읽어요. 곡 선택 화면의 레벨 공도 읽어서, 리절트 없이 실패한 곡도 레벨이 나와요",
+   "두 번째 실패 화면(GET UP AND DANCE MAN)도 실패로 알아봐요",
+   "곡 썸네일이 화면에서 조금 어긋나 있어도 곡을 알아봐요",
+   "인터넷 연결이 바뀌어도(와이파이 ↔ 다른 망) 다운로드가 멈추지 않고 새 주소로 이어 받아요",
+   "지난 기록에 '복사' 버튼이 생겼어요. 지금 실행 중인 기록도 볼 수 있어요"
+  ],
   "1.2.10": [
    "분석 마지막 단계가 빨라졌어요. 리절트는 화면 기준점(지문)이 보이면 글자를 읽지 않고, 약한 시작 소리는 썸네일만 확인해요",
    "리절트 없이 실패한 곡도 실패 소리와 실패 화면(HEY! IS THIS REALLY YOUR BEST?)으로 끝을 잡아요",
@@ -108,7 +117,7 @@
  "files": {
   "PIUEncoder.exe": {
    "size": 11529713,
-   "sha256": "288321ebb7b86feccec2f8c42887fd08ed8374a0a1f4a99c30e87e033be0d798"
+   "sha256": "8fc3f2dd787c0782209a0ce6d2a5727b14640083ec316901f2bb8c3ff4e713f0"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -3990,6 +3999,10 @@
    "size": 95,
    "sha256": "c93a418793fcb15b9b4316c0741b8336740e490e94f3b7d1ebe8cd5f6f23815c"
   },
+  "_internal/cv2/opencv_videoio_ffmpeg510_64.dll": {
+   "size": 41171968,
+   "sha256": "939bb62c07dd6884fef14d31bd423aee1be8f6a08cac599593b73540b8e3c326"
+  },
   "_internal/cv2/typing/__init__.py": {
    "size": 4465,
    "sha256": "ee7d5c14de6946b1ceaa31cefcfbbc0016617259f3f7255db700c7c41791e922"
@@ -4009,6 +4022,18 @@
   "_internal/data/ref/bg/result_64_40.png": {
    "size": 6551,
    "sha256": "e926ae78c46d8f4e73beeb4b775c6f9d01f6861e1cd2357a1e6ce741b61e35fe"
+  },
+  "_internal/data/ref/fail/fail2_anchor.png": {
+   "size": 605703,
+   "sha256": "f81db9b2b57372316e2bb574bbe5233a7205e788157d066c0439fed6d6089b10"
+  },
+  "_internal/data/ref/fail/fail2_screen.png": {
+   "size": 670697,
+   "sha256": "b7a45e469b197cd5405432cce0b964152049baa7f88d5ac6f6e69c5771e1e856"
+  },
+  "_internal/data/ref/fail/fail2_sound.wav": {
+   "size": 352878,
+   "sha256": "2ee411eef968c19fc4176d0fe1f0e23550f6a75e473fed2e8f4432cb79950abb"
   },
   "_internal/data/ref/fail/fail_anchor.png": {
    "size": 239877,
@@ -4085,6 +4110,50 @@
   "_internal/data/ref/level_ball/single.png": {
    "size": 60387,
    "sha256": "8ba3723a2ff7f32eaa2439d7e6709274dac4f0be4055b64ac01482195d9f424c"
+  },
+  "_internal/data/ref/level_digits/d_guess.png": {
+   "size": 2357,
+   "sha256": "1fa94066081254debbc801b3440f0fe205420443cfbaa96295e05d39f1b331d8"
+  },
+  "_internal/data/ref/level_digits/s_num_0.png": {
+   "size": 8204,
+   "sha256": "aa15407f2c6b04ebbbbead0534ba8ccac80382b8274eb1dbcb7eab6f5a356267"
+  },
+  "_internal/data/ref/level_digits/s_num_1.png": {
+   "size": 7920,
+   "sha256": "8dd53e2982f94042563cb9867c3d3d4a69522989a0238065b24017486be53e90"
+  },
+  "_internal/data/ref/level_digits/s_num_2.png": {
+   "size": 8024,
+   "sha256": "e15dced1024893ae5234e6881c6442ba2111f483e222afded7a4b4f98a60d6dc"
+  },
+  "_internal/data/ref/level_digits/s_num_3.png": {
+   "size": 8258,
+   "sha256": "48767020dc97293405b549de76ec0b1d10c2582f4ae1a4ff90f3856c3dc81770"
+  },
+  "_internal/data/ref/level_digits/s_num_4.png": {
+   "size": 8045,
+   "sha256": "5fac93de3b72f0cac2e4abda0047a43b1b1e8a6686ebb5581268786b964603cc"
+  },
+  "_internal/data/ref/level_digits/s_num_5.png": {
+   "size": 7937,
+   "sha256": "8b8fb6c0a965cc2c714c5c5574376fc66216fb48b38754e0d6f252977d02ba9e"
+  },
+  "_internal/data/ref/level_digits/s_num_6.png": {
+   "size": 8268,
+   "sha256": "e732103929de3a5c3c2eb3fb776a51886b17201ad4ac92d2a69e7cb8cdbe36d0"
+  },
+  "_internal/data/ref/level_digits/s_num_7.png": {
+   "size": 8121,
+   "sha256": "88bca482fdef7d6052f8a1362beba23366d2796baa9476a4f000d7005aabb516"
+  },
+  "_internal/data/ref/level_digits/s_num_8.png": {
+   "size": 8412,
+   "sha256": "15db4d68086eba87d9a1751f57224d9b8988b00227a15919ce4ef484448ca798"
+  },
+  "_internal/data/ref/level_digits/s_num_9.png": {
+   "size": 8063,
+   "sha256": "ec5642de6d207fbbdeabd661f844f1f20c1f914ca408e9cb4ce3d7d5d7b5c469"
   },
   "_internal/data/ref/plate/EG_extreme.png": {
    "size": 42422,
@@ -4407,8 +4476,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 5363712,
-   "sha256": "ddd1896d2875e8f26628c782c4605ff31900d1dcf07e9150d239e24eac49a9b9"
+   "size": 5776896,
+   "sha256": "e90cbec83d68f487f2b23a81b3e6d2d46c3ac16a89de13b16fb4ac9eb83443b8"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
@@ -4655,8 +4724,8 @@
    "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
   },
   "_internal/web/app.js": {
-   "size": 63991,
-   "sha256": "3845659e4b19580aa0e761b2649a0e50ead5c7b55bdbea8f39598bdddc046a64"
+   "size": 64589,
+   "sha256": "8fe1e31da39a715dc3b8290c1a4d7a2bafa3e637b3704eb7adeb1b406ad88cdd"
   },
   "_internal/web/index.html": {
    "size": 16983,
