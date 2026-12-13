@@ -46,6 +46,31 @@ function setProg(el, p, msg) { el.classList.remove("hidden"); el.querySelector("
 const PALETTE = ["#ff4fa3", "#39c6ff", "#facc15", "#4ade80", "#a78bfa", "#fb923c", "#2dd4bf", "#f87171", "#60a5fa", "#e879f9", "#a3e635", "#fbbf24"];
 const segColor = (i) => PALETTE[i % PALETTE.length];
 const KIND_TAG = { fail: ["fail", "실패"], audio: ["audio", "리절트 멜로디로 찾음"], open: ["open", "끝 미확인"] };
+const GAP_SEC = 180;
+function needChecks(s) {
+if (s.manual) return [];
+const out = [];
+if (s.end_kind === "open" && !s.edited_end) out.push("끝 확인 필요");
+if (!s.edited_title && s.id_method !== "thumb") out.push("곡명 확인 필요");
+return out;
+}
+function addSegAt(t) {
+const id = "m" + Date.now().toString(36);
+state.segments.push({ id, song_start: t, result_start: t + 120, result_end: t + 130, title: "", level: "",
+title_conf: 0, checked: true, pre_pad: 0, post_pad: 0, manual: true, edited: true, ocr_candidates: [],
+orig_start: t, orig_end: t + 130 });
+state.segments.sort((a, b) => a.song_start - b.song_start);
+renderSegments(); autoSave();
+}
+function gapRow(a, b) {
+const el = document.createElement("div"); el.className = "seg-gap";
+el.innerHTML = `<span>${Math.round((b - a) / 60)}분 동안 곡이 없어요 (${fmt(a)} ~ ${fmt(b)})</span>
+<button title="이 구간 시작에 곡 추가">+ 여기에 곡 추가</button><button title="이 구간으로 이동">이동</button>`;
+const [bAdd, bGo] = el.querySelectorAll("button");
+bAdd.onclick = () => addSegAt(a + 5);
+bGo.onclick = () => seekPause(a);
+return el;
+}
 function goStep(n) {
 if (n === 2 && !state.vid) return;
 if (n === 3 && !state.segments.length) return;
@@ -414,6 +439,10 @@ if (!(await beginNewJob())) return;
 let v;
 try {
 if (rec.kind === "youtube") {
+try { v = await api(`/api/records/${rid}/open_video`, {}); } catch (e) { v = null; }
+}
+if (v) status("지난 작업: 저장해 둔 분석용 영상을 열었어요");
+else if (rec.kind === "youtube") {
 status("지난 작업: 분석용 영상을 다시 받는 중…");
 const r = await api("/api/yt/download", { url: rec.url, height: rec.height || 1080, prefer_avc: rec.prefer_avc !== false, analyze: true, reopen: true });
 if (r.job) {
@@ -442,15 +471,7 @@ goStep(3); status(`지난 작업을 열었어요 (${state.segments.length}곡)`)
 toast("지난 작업을 열었어요", true);
 }
 loadRecords();
-$("#addSegBtn").onclick = () => {
-const t = $("#player").currentTime || 0;
-const id = "m" + Date.now().toString(36);
-state.segments.push({ id, song_start: t, result_start: t + 120, result_end: t + 130, title: "", level: "",
-title_conf: 0, checked: true, pre_pad: 0, post_pad: 0, manual: true, edited: true, ocr_candidates: [],
-orig_start: t, orig_end: t + 130 });
-state.segments.sort((a, b) => a.song_start - b.song_start);
-renderSegments();
-};
+$("#addSegBtn").onclick = () => addSegAt($("#player").currentTime || 0);
 const roiEd = { roi: [0, 0, 1, 1], t: 0, jid: null, drag: null, preset: null };
 let presets = { presets: [], last: null, max: 10 };
 const sameRoi = (a, b) => a && b && a.every((v, i) => Math.abs(v - b[i]) < 0.004);
@@ -650,7 +671,7 @@ ol.appendChild(li);
 function timeLine(label, cls, v, orig) {
 const moved = orig != null && Math.abs(v - orig) > 0.05 ? "moved" : "";
 return `<div class="line tline nudge-${cls}"><span class="tl">${label}</span><input class="${cls} ${moved}" value="${fmt(v)}">
-<button data-d="-1">-1</button><button data-d="-0.1">-0.1</button><button data-d="0.1">+0.1</button><button data-d="1">+1</button>
+<button data-d="-5">-5</button><button data-d="-1">-1</button><button data-d="-0.1">-0.1</button><button data-d="0.1">+0.1</button><button data-d="1">+1</button><button data-d="5">+5</button>
 <button class="reset" title="분석된 시각으로 되돌리기 (${fmt(orig)})">↺</button>
 <button class="now" title="지금 영상 재생 위치로 맞추기">⏱ 현재 위치</button></div>`;
 }
@@ -673,7 +694,11 @@ const list = $("#segList"); list.innerHTML = "";
 $("#segCount").textContent = `${state.segments.filter((s) => s.checked).length}/${state.segments.length}` + (state.analyzing ? " · 찾는 중" : "");
 const canPlay = state.ready;
 const dis = canPlay ? "" : "disabled";
+const D = state.info?.duration || 0;
+let prevEnd = 0;
 state.segments.forEach((s, i) => {
+if (!state.analyzing && s.song_start - prevEnd > GAP_SEC) list.appendChild(gapRow(prevEnd, s.song_start));
+prevEnd = Math.max(prevEnd, s.result_end);
 const row = document.createElement("div"); row.dataset.id = s.id;
 row.className = "seg" + (s.checked ? "" : " off") + (s.id === state.activeId ? " active" : "");
 row.style.setProperty("--c", segColor(i));
@@ -690,7 +715,7 @@ row.innerHTML = `
 <div>
 <div class="line"><input class="title ${low}" value="${esc(s.title)}" placeholder="곡 제목" list="cand_${s.id}"><datalist id="cand_${s.id}">${cands}</datalist></div>
 <div class="line"><input class="level" value="${esc(s.level)}" placeholder="레벨 (S18)">
-${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}${resBadge(s)}
+${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}${needChecks(s).map((x) => `<span class="tag chk">${x}</span>`).join("")}${resBadge(s)}
 <span class="meta">${s.manual ? "" : `신뢰도 ${s.title_conf}%${s.id_method === "jacket" ? " (곡 화면)" : s.id_method === "thumb" ? " (썸네일)" : s.id_method === "songdb" ? " (곡 목록)" : ""}${s.start_method === "sound" ? " · 시작 소리 기준" : ""}`}</span></div>
 ${timeLine("시작", "ts", s.song_start, s.orig_start)}
 ${timeLine("끝", "te", s.result_end, s.orig_end)}
@@ -703,13 +728,13 @@ ${timeLine("끝", "te", s.result_end, s.orig_end)}
 const edited = () => { s.edited = true; autoSave(); };
 const upd = () => { edited(); row.querySelector(".dur").textContent = fmt(cutRange(s)[1] - cutRange(s)[0]); drawTimeline(); renderMini(); updateTimelineText(); };
 row.querySelector(".ck").onchange = (e) => { s.checked = e.target.checked; edited(); renderSegments(); };
-row.querySelector(".title").onchange = (e) => { s.title = e.target.value; s.title_conf = 100; e.target.classList.remove("conf-low"); edited(); renderMini(); updateTimelineText(); };
+row.querySelector(".title").onchange = (e) => { s.title = e.target.value; s.title_conf = 100; s.edited_title = true; e.target.classList.remove("conf-low"); edited(); renderSegments(); renderMini(); updateTimelineText(); };
 row.querySelector(".level").onchange = (e) => { s.level = e.target.value; edited(); renderMini(); updateTimelineText(); };
 const setTime = (which, t) => {
 if (isNaN(t)) return;
 const D = state.info?.duration || Infinity;
 if (which === "ts") s.song_start = Math.min(Math.max(0, t), s.result_end - 1);
-else s.result_end = Math.max(Math.min(D, t), s.song_start + 1);
+else { s.result_end = Math.max(Math.min(D, t), s.song_start + 1); s.edited_end = true; }
 const v = which === "ts" ? s.song_start : s.result_end;
 row.querySelector(`.${which}`).value = fmt(v);
 row.querySelector(`.${which}`).classList.toggle("moved", Math.abs(v - (which === "ts" ? s.orig_start : s.orig_end)) > 0.05);
@@ -734,6 +759,7 @@ row.querySelectorAll("[data-seek]").forEach((img) => img.onclick = () => { if (s
 list.appendChild(row);
 if (typeof SD !== "undefined" && SD.id === s.id) SD.adoptRow(row);
 });
+if (!state.analyzing && state.segments.length && D - prevEnd > GAP_SEC) list.appendChild(gapRow(prevEnd, D));
 renderMini();
 updateStepper();
 drawTimeline();
