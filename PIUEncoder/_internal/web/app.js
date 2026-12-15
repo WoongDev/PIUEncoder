@@ -64,7 +64,7 @@ renderSegments(); autoSave();
 }
 function gapRow(a, b) {
 const el = document.createElement("div"); el.className = "seg-gap";
-el.innerHTML = `<span>${Math.round((b - a) / 60)}분 동안 곡이 없어요 (${fmt(a)} ~ ${fmt(b)})</span>
+el.innerHTML = `<span>${Math.round((b - a) / 60)}분 동안 분석된 곡이 없어요 (${fmt(a)} ~ ${fmt(b)})</span>
 <button title="이 구간 시작에 곡 추가">+ 여기에 곡 추가</button><button title="이 구간으로 이동">이동</button>`;
 const [bAdd, bGo] = el.querySelectorAll("button");
 bAdd.onclick = () => addSegAt(a + 5);
