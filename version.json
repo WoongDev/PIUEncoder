@@ -1,7 +1,14 @@
 {
- "version": "1.3.1",
- "date": "2026-12-16",
+ "version": "1.3.2",
+ "date": "2026-12-18",
  "notes": {
+  "1.3.2": [
+   "곡마다 점수(6자리)와 플레이트를 직접 고칠 수 있어요. 등급은 점수로 자동으로 정해져요",
+   "등급 기준을 피닉스 2 표로 바꿨어요 (AA+ 94만 · AA 92만 · A+ 90만 · A 80만 · B 70만 · C 60만 · D 50만)",
+   "곡 제목 칸에 글자를 치면 그 글자로 시작하는 곡이 곡 목록에서 아래로 떠요",
+   "타임라인 텍스트에서 점수를 앞 3자리 또는 6자리 전체로 고를 수 있어요",
+   "시작·끝 버튼이 '⏱ 현재 위치로 (지금 시각)'·'↺ 원래 위치로 (분석 시각)'으로 바뀌었어요"
+  ],
   "1.3.1": [
    "방송 소리에 묻혀 실패 소리가 약한 영상에서도 실패 화면을 찾아, 실패한 곡을 따로 나눠요",
    "같은 곡을 실패하고 바로 다시 한 경우 하나로 합쳐지지 않고 각각 곡으로 나와요 (38초 안에 실패한 곡은 체크 꺼짐)",
@@ -131,7 +138,7 @@
  "files": {
   "PIUEncoder.exe": {
    "size": 11529713,
-   "sha256": "3ec745ae4643ca156909d4b8c0ba3da9f7e338caf29e2a7e9506e7f375c7ac58"
+   "sha256": "17ba3f84d287e9f120a88fe0a64794e4b05e93093b705b8988400e6c59dbeae6"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -4490,8 +4497,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 5835264,
-   "sha256": "af5d8174915553db3d0c56ab954684a0b150ae7816f8e73234f8022011106f19"
+   "size": 5851648,
+   "sha256": "847920528f66bd1b56a9677466a6fb6cf2de8c4833c7546f196db641058d0fa9"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
@@ -4738,16 +4745,16 @@
    "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
   },
   "_internal/web/app.js": {
-   "size": 66104,
-   "sha256": "8861426f93898fbdd6b95d933bd347efee012990e26fa5cdedcb1c6f85b93332"
+   "size": 71275,
+   "sha256": "78cec685704ef220532bcc53b19381bb698d0e51aa4dcf63d1780c0071bd04db"
   },
   "_internal/web/index.html": {
    "size": 17214,
    "sha256": "dd776bb2f22db4c695351e106da9993e2b11aef9227e885e3162fcdc4210f9d8"
   },
   "_internal/web/style.css": {
-   "size": 21451,
-   "sha256": "e517da4ce4c3be3a21be1e69c7fdfa54aeeba3288f7a92801caa424e08cbf517"
+   "size": 22483,
+   "sha256": "8d8fce1f703a287d8bab03c6e1442e09c7475639bb10e2305c3e7d42a03996cd"
   },
   "_internal/websockets-17.4.dist-info/INSTALLER": {
    "size": 4,

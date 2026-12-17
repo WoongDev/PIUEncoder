@@ -668,12 +668,13 @@ li.onclick = () => { if (state.ready) { state.previewEnd = null; $("#player").cu
 ol.appendChild(li);
 });
 }
+function nowT() { return $("#player")?.currentTime || 0; }
 function timeLine(label, cls, v, orig) {
 const moved = orig != null && Math.abs(v - orig) > 0.05 ? "moved" : "";
 return `<div class="line tline nudge-${cls}"><span class="tl">${label}</span><input class="${cls} ${moved}" value="${fmt(v)}">
 <button data-d="-5">-5</button><button data-d="-1">-1</button><button data-d="-0.1">-0.1</button><button data-d="0.1">+0.1</button><button data-d="1">+1</button><button data-d="5">+5</button>
-<button class="reset" title="분석된 시각으로 되돌리기 (${fmt(orig)})">↺</button>
-<button class="now" title="지금 영상 재생 위치로 맞추기">⏱ 현재 위치</button></div>`;
+<div class="posbtns"><button class="now" title="지금 영상 재생 위치로 맞추기">⏱ 현재 위치로 <span class="nowt">${fmt(nowT())}</span></button>
+<button class="reset" title="분석이 잡았던 시각으로 되돌리기">↺ 원래 위치로 <span>${fmt(orig)}</span></button></div></div>`;
 }
 function seekPause(t) {
 if (!state.ready) return;
@@ -681,6 +682,23 @@ const p = $("#player"); state.previewEnd = null; p.pause(); p.currentTime = Math
 }
 function scoreText(v) { return v > 0 ? ` · 점수 ${Math.floor(v / 1000)}` : ""; }
 function resultText(s) { return scoreText(s.score) + (s.grade ? ` · ${s.grade}` : "") + (s.plate ? ` · ${s.plate}` : ""); }
+const GRADE_TABLE = [[995000, "SSS+"], [990000, "SSS"], [985000, "SS+"], [980000, "SS"], [975000, "S+"], [970000, "S"],
+[960000, "AAA+"], [950000, "AAA"], [940000, "AA+"], [920000, "AA"], [900000, "A+"], [800000, "A"],
+[700000, "B"], [600000, "C"], [500000, "D"]];
+function gradeFor(score) {
+if (!(score > 0)) return "";
+for (const [lim, g] of GRADE_TABLE) if (score >= lim) return g;
+return "F";
+}
+const PLATES = [["", "플레이트 없음"], ["PG", "PG 퍼펙트"], ["UG", "UG 얼티밋"], ["EG", "EG 익스트림"], ["SG", "SG 슈퍼브"],
+["MG", "MG 마블러스"], ["TG", "TG 탤런티드"], ["FG", "FG 페어"], ["RG", "RG 러프"]];
+function resultLine(s) {
+const pl = PLATES.map(([v, n]) => `<option value="${v}" ${(s.plate || "") === v ? "selected" : ""}>${n}</option>`).join("");
+return `<div class="line resline"><span class="tl">점수</span>
+<input class="score" inputmode="numeric" maxlength="7" placeholder="예: 938762" value="${s.score > 0 ? s.score : ""}" title="점수 6자리 (1,000,000까지)">
+<span class="grade-b ${s.grade ? "" : "empty"}" title="등급은 점수로 정해져요">${esc(s.grade || "등급")}</span>
+<select class="plate" title="플레이트">${pl}</select></div>`;
+}
 function resBadge(s) {
 const parts = [s.score > 0 ? Math.floor(s.score / 1000) : "", s.grade || "", s.plate || ""].filter(Boolean);
 return parts.length ? `<span class="resbadge" title="점수(앞 세 자리) · 등급 · 플레이트">${esc(parts.join(" "))}</span>` : "";
@@ -707,16 +725,16 @@ const thumbs = s.manual ? `<span class="muted">수동</span>` :
 `<img src="/api/thumb/${state.vid}/${tag}_select.jpg" title="곡 선택 화면 (클릭: 이동)" data-seek="${s.song_start - 6}" onerror="${thumbErr(s, tag, "select")}">
 <img src="/api/thumb/${state.vid}/${tag}_result.jpg" title="끝 화면 (클릭: 이동)" data-seek="${s.result_start + 1}" onerror="${thumbErr(s, tag, "result")}">`;
 const low = s.title_conf < 70 ? "conf-low" : "";
-const cands = (s.ocr_candidates || []).slice(0, 8).map((c) => `<option value="${esc(c)}">`).join("");
 const kt = KIND_TAG[s.end_kind];
 row.innerHTML = `
 <div class="ckcol"><input type="checkbox" class="ck" ${s.checked ? "checked" : ""}><span>${i + 1}</span></div>
 <div class="thumbs">${thumbs}</div>
 <div>
-<div class="line"><input class="title ${low}" value="${esc(s.title)}" placeholder="곡 제목" list="cand_${s.id}"><datalist id="cand_${s.id}">${cands}</datalist></div>
+<div class="line"><input class="title ${low}" value="${esc(s.title)}" placeholder="곡 제목 (글자를 치면 곡 목록에서 찾아요)" autocomplete="off"></div>
 <div class="line"><input class="level" value="${esc(s.level)}" placeholder="레벨 (S18)">
-${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}${needChecks(s).map((x) => `<span class="tag chk">${x}</span>`).join("")}${resBadge(s)}
+${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}${needChecks(s).map((x) => `<span class="tag chk">${x}</span>`).join("")}
 <span class="meta">${s.manual ? "" : `신뢰도 ${s.title_conf}%${s.id_method === "jacket" ? " (곡 화면)" : s.id_method === "thumb" ? " (썸네일)" : s.id_method === "songdb" ? " (곡 목록)" : ""}${s.start_method === "sound" ? " · 시작 소리 기준" : ""}`}</span></div>
+${resultLine(s)}
 ${timeLine("시작", "ts", s.song_start, s.orig_start)}
 ${timeLine("끝", "te", s.result_end, s.orig_end)}
 <div class="line muted">길이 <span class="dur">${fmt(cutRange(s)[1] - cutRange(s)[0])}</span></div>
@@ -728,6 +746,19 @@ ${timeLine("끝", "te", s.result_end, s.orig_end)}
 const edited = () => { s.edited = true; autoSave(); };
 const upd = () => { edited(); row.querySelector(".dur").textContent = fmt(cutRange(s)[1] - cutRange(s)[0]); drawTimeline(); renderMini(); updateTimelineText(); };
 row.querySelector(".ck").onchange = (e) => { s.checked = e.target.checked; edited(); renderSegments(); };
+titleSearch(row.querySelector(".title"), s);
+const scoreIn = row.querySelector(".score");
+scoreIn.oninput = () => { scoreIn.value = scoreIn.value.replace(/\D/g, "").slice(0, 7); };
+scoreIn.onchange = () => {
+let v = parseInt(scoreIn.value, 10);
+if (!(v > 0)) v = 0;
+v = Math.min(v, 1000000);
+scoreIn.value = v ? v : "";
+s.score = v || null; s.grade = gradeFor(v) || null; s.score_edited = true;
+const gb = row.querySelector(".grade-b"); gb.textContent = s.grade || "등급"; gb.classList.toggle("empty", !s.grade);
+edited(); renderMini(); updateTimelineText(); tlfPreview();
+};
+row.querySelector(".plate").onchange = (e) => { s.plate = e.target.value || null; s.plate_edited = true; edited(); renderMini(); updateTimelineText(); };
 row.querySelector(".title").onchange = (e) => { s.title = e.target.value; s.title_conf = 100; s.edited_title = true; e.target.classList.remove("conf-low"); edited(); renderSegments(); renderMini(); updateTimelineText(); };
 row.querySelector(".level").onchange = (e) => { s.level = e.target.value; edited(); renderMini(); updateTimelineText(); };
 const setTime = (which, t) => {
@@ -781,7 +812,7 @@ return JSON.parse(JSON.stringify(TLF_DEFAULT));
 let TLF = tlfLoad();
 function tlfSave() { localStorage.setItem("piu_tlfmt", JSON.stringify(TLF)); }
 function tlfValue(s, k) {
-if (k === "score") return s.score > 0 ? String(Math.floor(s.score / 1000)) : "";
+if (k === "score") return s.score > 0 ? String(TLF.scoreFull ? s.score : Math.floor(s.score / 1000)) : "";
 return (s[k] || "").trim();
 }
 function tlfSuffix(s) {
@@ -794,10 +825,12 @@ function renderTlfmt() {
 const box = $("#tlFmtRows"); box.innerHTML = "";
 TLF.order.forEach((k, i) => {
 const row = document.createElement("div"); row.className = "tlfmt-row";
-row.innerHTML = `<input type="checkbox" ${TLF.on[k] ? "checked" : ""}><span class="nm">${TLF_NAMES[k]}</span>
+row.innerHTML = `<input type="checkbox" ${TLF.on[k] ? "checked" : ""}><span class="nm">${TLF_NAMES[k]}</span>${k === "score" ?
+`<select class="sfull" title="점수 자리 수"><option value="0" ${TLF.scoreFull ? "" : "selected"}>앞 3자리</option><option value="1" ${TLF.scoreFull ? "selected" : ""}>6자리 전체</option></select>` : ""}
 <label class="muted">앞 글자</label><input class="sep" maxlength="6" value="${esc(TLF.seps[i])}"><span class="vis">${tlfVis(TLF.seps[i])}</span>
 <button data-m="-1" ${i === 0 ? "disabled" : ""}>▲</button><button data-m="1" ${i === TLF.order.length - 1 ? "disabled" : ""}>▼</button>`;
 row.querySelector("input[type=checkbox]").onchange = (e) => { TLF.on[k] = e.target.checked; tlfChanged(); };
+const sf = row.querySelector(".sfull"); if (sf) sf.onchange = () => { TLF.scoreFull = sf.value === "1"; tlfChanged(); };
 const sep = row.querySelector("input.sep");
 sep.oninput = () => { TLF.seps[i] = sep.value.slice(0, 6); row.querySelector(".vis").innerHTML = tlfVis(TLF.seps[i]); tlfChanged(false); };
 row.querySelectorAll("button[data-m]").forEach((b) => b.onclick = () => {
@@ -859,6 +892,8 @@ $("#previewInfo").innerHTML = `<b>${esc(s.title || "(제목 없음)")}</b> ${esc
 }
 $("#player").addEventListener("timeupdate", () => {
 const p = $("#player");
+const nt = fmt(p.currentTime || 0);
+document.querySelectorAll(".seg .nowt").forEach((el) => { if (el.textContent !== nt) el.textContent = nt; });
 if (state.previewEnd != null && p.currentTime >= state.previewEnd) { p.pause(); state.previewEnd = null; $("#previewInfo").innerHTML += " · 끝"; }
 drawTimeline();
 });
@@ -1080,3 +1115,59 @@ if (confirm(`yt-dlp(유튜브 받기 도구) 새 버전이 있어요.\n지금 ${
 }
 if (!sessionStorage.getItem("piu_ytdlp_checked")) { sessionStorage.setItem("piu_ytdlp_checked", "1"); setTimeout(startupYtdlp, 3000); }
 if (!sessionStorage.getItem("piu_upd_checked")) { sessionStorage.setItem("piu_upd_checked", "1"); setTimeout(() => checkUpdate(false), 1500); }
+let SONG_TITLES = null;
+async function songTitles() {
+if (!SONG_TITLES) { try { SONG_TITLES = await api("/api/song_titles"); } catch (e) { SONG_TITLES = []; } }
+return SONG_TITLES;
+}
+const _nk = (t) => (t || "").toLowerCase().replace(/\s+/g, "");
+function searchTitles(list, q) {
+const k = _nk(q);
+if (!k) return [];
+const pre = [], mid = [];
+for (const x of list) {
+const a = _nk(x.t), b = _nk(x.en);
+if (a.startsWith(k) || (b && b.startsWith(k))) pre.push(x);
+else if (a.includes(k) || (b && b.includes(k))) mid.push(x);
+}
+return pre.concat(mid).slice(0, 10);
+}
+let _ddBox = null;
+function closeTitleDD() { if (_ddBox) { _ddBox.remove(); _ddBox = null; } }
+document.addEventListener("mousedown", (e) => { if (_ddBox && !_ddBox.contains(e.target) && !e.target.classList.contains("title")) closeTitleDD(); });
+function titleSearch(inp, s) {
+let sel = -1, items = [];
+const pick = (x) => {
+inp.value = x.t; closeTitleDD();
+inp.dispatchEvent(new Event("change"));
+};
+const show = async () => {
+const list = await songTitles();
+const q = inp.value.trim();
+items = q ? searchTitles(list, q) : (s.ocr_candidates || []).slice(0, 8).map((t) => ({ t, en: "", lv: [] }));
+closeTitleDD(); sel = -1;
+if (!items.length || document.activeElement !== inp) return;
+const r = inp.getBoundingClientRect();
+_ddBox = document.createElement("div"); _ddBox.className = "title-dd";
+_ddBox.style.left = r.left + "px"; _ddBox.style.top = (r.bottom + 2) + "px"; _ddBox.style.minWidth = r.width + "px";
+items.forEach((x, i) => {
+const it = document.createElement("div"); it.className = "dd-it";
+const lv = s.level && x.lv && x.lv.includes(s.level) ? ` <span class="dd-lv">${esc(s.level)}</span>` : "";
+it.innerHTML = `<b>${esc(x.t)}</b>${x.en ? ` <span class="muted">${esc(x.en)}</span>` : ""}${lv}`;
+it.onmousedown = (e) => { e.preventDefault(); pick(x); };
+_ddBox.appendChild(it);
+});
+document.body.appendChild(_ddBox);
+};
+const mark = () => _ddBox && _ddBox.querySelectorAll(".dd-it").forEach((el, i) => el.classList.toggle("on", i === sel));
+inp.addEventListener("input", show);
+inp.addEventListener("focus", show);
+inp.addEventListener("blur", () => setTimeout(closeTitleDD, 150));
+inp.addEventListener("keydown", (e) => {
+if (!_ddBox) return;
+if (e.key === "ArrowDown") { sel = Math.min(items.length - 1, sel + 1); mark(); e.preventDefault(); }
+else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); mark(); e.preventDefault(); }
+else if (e.key === "Enter" && sel >= 0) { pick(items[sel]); e.preventDefault(); }
+else if (e.key === "Escape") closeTitleDD();
+});
+}
