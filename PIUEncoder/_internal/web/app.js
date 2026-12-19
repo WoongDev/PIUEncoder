@@ -46,11 +46,14 @@ function setProg(el, p, msg) { el.classList.remove("hidden"); el.querySelector("
 const PALETTE = ["#ff4fa3", "#39c6ff", "#facc15", "#4ade80", "#a78bfa", "#fb923c", "#2dd4bf", "#f87171", "#60a5fa", "#e879f9", "#a3e635", "#fbbf24"];
 const segColor = (i) => PALETTE[i % PALETTE.length];
 const KIND_TAG = { fail: ["fail", "실패"], audio: ["audio", "리절트 멜로디로 찾음"], open: ["open", "끝 미확인"] };
+function plateFail(s) { return s.end_kind !== "fail" && !!s.plate_box && !s.plate; }
+function kindTag(s) { return plateFail(s) ? KIND_TAG.fail : KIND_TAG[s.end_kind]; }
 const GAP_SEC = 180;
 function needChecks(s) {
 if (s.manual) return [];
 const out = [];
 if (s.end_kind === "open" && !s.edited_end) out.push("끝 확인 필요");
+if (s.score_check && !s.score_edited) out.push("점수 확인 필요");
 if (!s.edited_title && s.id_method !== "thumb") out.push("곡명 확인 필요");
 return out;
 }
@@ -179,6 +182,7 @@ if (j.status === "done") return j.result;
 if (j.status === "cancelled") { setProg(progEl, j.progress, "중지됨"); throw new Cancelled(j.message || "중지됨"); }
 if (j.status === "error") {
 setProg(progEl, 1, "오류: " + j.error); const e = new Error(j.error); if (j.ytdlp_suspect) e.ytdlp = true;
+if (j.partial_dl) e.partialDl = j.partial_dl;
 if (j.report_id) setTimeout(() => askReport({ id: j.report_id, message: j.error, stage: j.kind }), 400);
 throw e;
 }
@@ -239,10 +243,19 @@ toast("다운로드 완료 · 이제 내보낼 수 있어요", true);
 } catch (e) {
 $("#dlStop").classList.add("hidden"); state.jobs.dlRunning = false;
 if (e instanceof Cancelled) { status("다운로드를 중지했습니다"); toast("다운로드를 중지했습니다"); }
+else if (e.partialDl) { setDlButtons(false); return askPartialDl(e, () => $("#ytDlBtn").onclick(), () => saveRecord("pending")); }
 else failMsg(e);
 }
 setDlButtons(false);
 };
+async function askPartialDl(e, retry, save) {
+const p = e.partialDl || {};
+status(`영상을 일부만 받았어요 (${fmt(p.got)} / ${fmt(p.exp)})`, true);
+const again = confirm(`유튜브에서 아직 처리 중인 영상이라 제대로 받아지지 않은 것 같아요.\n받은 길이 ${fmt(p.got)} / 영상 길이 ${fmt(p.exp)} (두 번 받아 봤어요)\n\n` +
+`[확인] 지금 다시 받기\n[취소] 작업 저장해 두기 (나중에 지난 작업에서 열면 다시 받아요)`);
+if (again) return retry();
+if (await save()) toast("작업을 저장해 뒀어요 · 잠시 뒤 지난 작업에서 열면 다시 받아요", true);
+}
 $("#ytDlOnlyBtn").onclick = async () => {
 if (!$("#ytUrl").value.trim()) return;
 setDlButtons(true);
@@ -369,7 +382,7 @@ if (state.step === 2) goStep(3);
 }
 } catch (e) {
 if (e instanceof Cancelled) { status("분석을 중지했습니다"); toast("분석을 중지했습니다"); }
-else failMsg(e);
+else if (!/일부만 받았어요/.test(e.message || "")) failMsg(e);
 closeRoi();
 }
 $("#anStop").classList.add("hidden"); $("#anStopSave").classList.add("hidden");
@@ -419,11 +432,12 @@ try { list = await api("/api/records"); } catch (e) { return; }
 const box = $("#recList"); box.innerHTML = list.length ? "" : `<span class="muted">저장한 작업이 없어요</span>`;
 list.forEach((r) => {
 const el = document.createElement("div"); el.className = "rec";
-const st = r.status === "stopped" ? `<span class="st stopped">중지 ${r.percent || 0}%</span>` : `<span class="st done">완료</span>`;
+const st = r.status === "stopped" ? `<span class="st stopped">중지 ${r.percent || 0}%</span>`
+: r.status === "pending" ? `<span class="st stopped">다시 받기 필요</span>` : `<span class="st done">완료</span>`;
 el.innerHTML = `${r.thumb ? `<img src="/api/records/${r.id}/thumb?u=${r.updated}">` : `<img alt="">`}
 <div class="info"><b>${esc(r.name || r.url || r.local_path || "작업")}</b>
 <span class="muted">${fmtDate(r.updated)} · ${r.songs}곡 (체크 ${r.checked}) · ${r.kind === "youtube" ? `유튜브 ${r.height || ""}p` : "PC 파일"}</span> ${st}</div>
-<button class="primary" data-a="open">${r.status === "stopped" ? "이어하기" : "열기"}</button><button data-a="del">삭제</button>`;
+<button class="primary" data-a="open">${r.status === "stopped" ? "이어하기" : r.status === "pending" ? "다시 받기" : "열기"}</button><button data-a="del">삭제</button>`;
 el.querySelector('[data-a="open"]').onclick = () => openRecord(r.id);
 el.querySelector('[data-a="del"]').onclick = async () => {
 if (!confirm(`'${r.name}' 작업 기록을 지울까요?\n(받은 영상이나 내보낸 파일은 지우지 않습니다)`)) return;
@@ -454,6 +468,7 @@ v = await api("/api/local/open", { path: rec.local_path });
 }
 } catch (e) {
 if (e instanceof Cancelled) return status("다시 받기를 중지했습니다");
+if (e.partialDl) return askPartialDl(e, () => openRecord(rid), async () => true);
 return failMsg(e);
 }
 openVideo(v);
@@ -462,7 +477,10 @@ state.recId = rec.id; state.recStatus = rec.status;
 state.segments = (rec.segments || []).map((s) => ({ ...s, _rec: rec.id }));
 state.roi = rec.roi; state.roiMethod = rec.roi_method || "manual";
 renderSegments(); updateTimelineText(true);
-if (rec.status === "stopped") {
+if (rec.status === "pending") {
+status("지난 작업: 영상을 다 받았어요. 분석을 시작해요");
+startAnalysis(rec.roi || null);
+} else if (rec.status === "stopped") {
 $("#anResume").classList.remove("hidden"); goStep(2);
 status(`지난 작업을 열었어요 (${state.segments.length}곡). '이어서 분석'을 누르면 저장한 게임 영역으로 분석을 다시 해요.`);
 } else {
@@ -661,7 +679,7 @@ const ol = $("#miniList"); ol.innerHTML = "";
 $("#miniCount").textContent = state.segments.length ? `${state.segments.length}곡` + (state.analyzing ? " · 찾는 중" : "") : (state.analyzing ? "찾는 중…" : "");
 state.segments.forEach((s, i) => {
 const li = document.createElement("li");
-const kt = KIND_TAG[s.end_kind];
+const kt = kindTag(s);
 li.innerHTML = `<i class="bar" style="background:${s.checked ? segColor(i) : "#3a3f4d"}"></i><span class="t">${fmt(s.song_start)}</span>
 <span>${esc(s.title || "(제목 없음)")} <span class="muted">${esc(s.level || "")}</span></span>${kt ? `<span class="tag ${kt[0]}">${kt[1]}</span>` : ""}${s.interim ? `<span class="tag interim" title="받는 중에 먼저 읽은 제목이에요. 분석이 끝나면 다시 정해요">임시</span>` : ""}`;
 li.onclick = () => { if (state.ready) { state.previewEnd = null; $("#player").currentTime = Math.max(0, s.song_start - 2); } };
@@ -696,7 +714,7 @@ function resultLine(s) {
 const pl = PLATES.map(([v, n]) => `<option value="${v}" ${(s.plate || "") === v ? "selected" : ""}>${n}</option>`).join("");
 return `<div class="line resline"><span class="tl">점수</span>
 <input class="score" inputmode="numeric" maxlength="7" placeholder="예: 938762" value="${s.score > 0 ? s.score : ""}" title="점수 6자리 (1,000,000까지)">
-<span class="grade-b ${s.grade ? "" : "empty"}" title="등급은 점수로 정해져요">${esc(s.grade || "등급")}</span>
+<span class="grade-b ${s.grade ? "" : "empty"} ${plateFail(s) ? "fail" : ""}" title="등급은 점수로 정해져요. 플레이트가 없으면 실패(회색)">${esc(s.grade || "등급")}</span>
 <select class="plate" title="플레이트">${pl}</select></div>`;
 }
 function resBadge(s) {
@@ -725,7 +743,7 @@ const thumbs = s.manual ? `<span class="muted">수동</span>` :
 `<img src="/api/thumb/${state.vid}/${tag}_select.jpg" title="곡 선택 화면 (클릭: 이동)" data-seek="${s.song_start - 6}" onerror="${thumbErr(s, tag, "select")}">
 <img src="/api/thumb/${state.vid}/${tag}_result.jpg" title="끝 화면 (클릭: 이동)" data-seek="${s.result_start + 1}" onerror="${thumbErr(s, tag, "result")}">`;
 const low = s.title_conf < 70 ? "conf-low" : "";
-const kt = KIND_TAG[s.end_kind];
+const kt = kindTag(s);
 row.innerHTML = `
 <div class="ckcol"><input type="checkbox" class="ck" ${s.checked ? "checked" : ""}><span>${i + 1}</span></div>
 <div class="thumbs">${thumbs}</div>
@@ -755,10 +773,9 @@ if (!(v > 0)) v = 0;
 v = Math.min(v, 1000000);
 scoreIn.value = v ? v : "";
 s.score = v || null; s.grade = gradeFor(v) || null; s.score_edited = true;
-const gb = row.querySelector(".grade-b"); gb.textContent = s.grade || "등급"; gb.classList.toggle("empty", !s.grade);
-edited(); renderMini(); updateTimelineText(); tlfPreview();
+edited(); renderSegments(); updateTimelineText(); tlfPreview();
 };
-row.querySelector(".plate").onchange = (e) => { s.plate = e.target.value || null; s.plate_edited = true; edited(); renderMini(); updateTimelineText(); };
+row.querySelector(".plate").onchange = (e) => { s.plate = e.target.value || null; s.plate_edited = true; edited(); renderSegments(); updateTimelineText(); };
 row.querySelector(".title").onchange = (e) => { s.title = e.target.value; s.title_conf = 100; s.edited_title = true; e.target.classList.remove("conf-low"); edited(); renderSegments(); renderMini(); updateTimelineText(); };
 row.querySelector(".level").onchange = (e) => { s.level = e.target.value; edited(); renderMini(); updateTimelineText(); };
 const setTime = (which, t) => {

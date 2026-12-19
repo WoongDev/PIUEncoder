@@ -1,7 +1,14 @@
 {
- "version": "1.3.2",
- "date": "2026-12-18",
+ "version": "1.3.3",
+ "date": "2026-12-20",
  "notes": {
+  "1.3.3": [
+   "방송 직후 영상을 받다가 유튜브 처리가 끝나 영상 형식이 바뀌어도 처음부터 다시 받아 끝까지 받아요",
+   "받은 영상이 원래보다 짧으면(일부만 받힘) 한 번 더 받고, 그래도 짧으면 '지금 다시 받기 / 작업 저장해 두기'를 물어봐요. 지난 작업을 열 때도 저장된 영상 길이를 먼저 확인해요",
+   "리절트에 플레이트가 없으면 실패한 곡으로 표시해요 (등급 회색)",
+   "등급은 리절트 화면의 등급 그림을 먼저 쓰고, 점수와 안 맞으면 점수를 다시 읽어요. 그래도 안 맞으면 '점수 확인 필요'를 붙여요",
+   "라이벌 쪽 플레이트 글자를 내 플레이트로 잘못 읽지 않아요"
+  ],
   "1.3.2": [
    "곡마다 점수(6자리)와 플레이트를 직접 고칠 수 있어요. 등급은 점수로 자동으로 정해져요",
    "등급 기준을 피닉스 2 표로 바꿨어요 (AA+ 94만 · AA 92만 · A+ 90만 · A 80만 · B 70만 · C 60만 · D 50만)",
@@ -138,7 +145,7 @@
  "files": {
   "PIUEncoder.exe": {
    "size": 11529713,
-   "sha256": "17ba3f84d287e9f120a88fe0a64794e4b05e93093b705b8988400e6c59dbeae6"
+   "sha256": "df14ccee10c28d45041c6203e9f888dfedd529388680a38c4ea7897feb827085"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -4497,8 +4504,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 5851648,
-   "sha256": "847920528f66bd1b56a9677466a6fb6cf2de8c4833c7546f196db641058d0fa9"
+   "size": 5948928,
+   "sha256": "443e59293bced313e3dcbe7ed46b899f1f58d6fe794893361c64a4e2176ab69e"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
@@ -4745,16 +4752,16 @@
    "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
   },
   "_internal/web/app.js": {
-   "size": 71275,
-   "sha256": "78cec685704ef220532bcc53b19381bb698d0e51aa4dcf63d1780c0071bd04db"
+   "size": 72701,
+   "sha256": "368f13a88163d8860e0c38ca9cda63a5f543cabab4cdeafadc71b6d49c2e4f8d"
   },
   "_internal/web/index.html": {
    "size": 17214,
    "sha256": "dd776bb2f22db4c695351e106da9993e2b11aef9227e885e3162fcdc4210f9d8"
   },
   "_internal/web/style.css": {
-   "size": 22483,
-   "sha256": "8d8fce1f703a287d8bab03c6e1442e09c7475639bb10e2305c3e7d42a03996cd"
+   "size": 22538,
+   "sha256": "5fc93295d18252374e0b2e54906f043867342117c635f789054147f275ee7a29"
   },
   "_internal/websockets-17.4.dist-info/INSTALLER": {
    "size": 4,
