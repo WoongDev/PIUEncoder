@@ -1,7 +1,11 @@
 {
- "version": "1.3.3",
- "date": "2026-12-20",
+ "version": "1.3.4",
+ "date": "2026-12-24",
  "notes": {
+  "1.3.4": [
+   "피닉스 2 v1.04.0(12월 23일) 신곡 10곡을 곡 목록에 넣었어요",
+   "기존 곡 8곡의 레벨과 3곡의 제목 오타를 바로잡았어요 (piugame 기준)"
+  ],
   "1.3.3": [
    "방송 직후 영상을 받다가 유튜브 처리가 끝나 영상 형식이 바뀌어도 처음부터 다시 받아 끝까지 받아요",
    "받은 영상이 원래보다 짧으면(일부만 받힘) 한 번 더 받고, 그래도 짧으면 '지금 다시 받기 / 작업 저장해 두기'를 물어봐요. 지난 작업을 열 때도 저장된 영상 길이를 먼저 확인해요",
@@ -145,7 +149,7 @@
  "files": {
   "PIUEncoder.exe": {
    "size": 11529713,
-   "sha256": "df14ccee10c28d45041c6203e9f888dfedd529388680a38c4ea7897feb827085"
+   "sha256": "8b3b3f01c2be3e71e63d411b74a13a30ac325e9ec59a5de9fcd34c2cc8a29dbc"
   },
   "_internal/MSVCP140_1.dll": {
    "size": 35768,
@@ -4228,8 +4232,8 @@
    "sha256": "8283d374c4b5fc145db5ce00b26da52be2c832f26f36464b97c2170a856d327a"
   },
   "_internal/data/ref/song_db.json": {
-   "size": 431122,
-   "sha256": "cc45a2e33aef54d9d92d06afc33c96ba8762944c76f0c70cb56ec6f49e018b25"
+   "size": 436066,
+   "sha256": "f6f360b2410b433266c6bb644bf6e58e651a84a22291b80103283678be12af80"
   },
   "_internal/data/ref/sound/result_sound.wav": {
    "size": 980354,
@@ -4504,8 +4508,8 @@
    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
   },
   "_internal/piuencoder.cp312-win_amd64.pyd": {
-   "size": 5948928,
-   "sha256": "443e59293bced313e3dcbe7ed46b899f1f58d6fe794893361c64a4e2176ab69e"
+   "size": 6009856,
+   "sha256": "0803eead0836ac155229995ea02e0e8da101ffd9783ab0957feaa8abdaf4a479"
   },
   "_internal/pyclipper/_pyclipper.cp312-win_amd64.pyd": {
    "size": 222720,
